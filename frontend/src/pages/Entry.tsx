@@ -7,6 +7,7 @@ export default function EntryPage() {
   const params = useParams();
   const navigate = useNavigate();
   const [entry] = createResource(() => Number(params.id), api.get);
+  const [feeling] = createResource(() => Number(params.id), api.getFeeling);
   const [confirming, setConfirming] = createSignal(false);
   const [error, setError] = createSignal('');
 
@@ -27,6 +28,13 @@ export default function EntryPage() {
             <p class="note-date">{longDate(new Date(e().created_at))}</p>
             <h1 class="note-title note-title-read">{e().title || 'Untitled'}</h1>
             <div class="reading">{e().body}</div>
+            <Show when={e().status === 'done' && !feeling.loading}>
+              <p class="felt">
+                <Show when={feeling()} fallback={<A href={`/entries/${e().id}/feel`}>Name the feeling</A>}>
+                  {(f) => <>Felt <span class="felt-word">{f().word}</span> <A href={`/entries/${e().id}/feel`}>Change</A></>}
+                </Show>
+              </p>
+            </Show>
             <div class="actions">
               <Show
                 when={confirming()}

@@ -84,3 +84,6 @@ backend/datasets/thinking_traps.csv
 
 # Local journal database (private)
 backend/data/
+
+# NRC VAD lexicon: non-commercial licence, download manually
+backend/datasets/nrc_vad/

@@ -128,7 +128,7 @@ export default function Write() {
     try {
       await api.update(current, { status: 'done' });
       setWriting(false);
-      navigate(`/entries/${current}`);
+      navigate(`/entries/${current}/feel`);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
     }

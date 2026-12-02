@@ -20,6 +20,29 @@ export interface EntrySummary {
   updated_at: string;
   word_count: number;
   excerpt: string;
+  feeling: string | null;
+}
+
+export interface FeelingWord {
+  word: string;
+  valence: number | null;
+  arousal: number | null;
+  quadrant: string | null;
+}
+
+export interface Vocabulary {
+  lexicon: string | null;
+  words: FeelingWord[];
+  unplaced: string[];
+}
+
+export interface Feeling {
+  entry_id: number;
+  word: string;
+  source: 'list' | 'own';
+  valence: number | null;
+  arousal: number | null;
+  created_at: string;
 }
 
 export class ApiError extends Error {
@@ -59,4 +82,10 @@ export const api = {
   remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
   removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
   exportAll: () => request<unknown>('/export'),
+  feelings: () => request<Vocabulary>('/feelings'),
+  recentFeelings: () => request<string[]>('/feelings/recent'),
+  getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
+  setFeeling: (id: number, word: string) =>
+    request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
+  clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
 };

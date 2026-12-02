@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, vault
+from . import db, feelings, vault
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -103,6 +103,20 @@ class EntrySummary(BaseModel):
     updated_at: str
     word_count: int
     excerpt: str
+    feeling: str | None = None
+
+
+class FeelingIn(BaseModel):
+    word: str
+
+
+class Feeling(BaseModel):
+    entry_id: int
+    word: str
+    source: Literal["list", "own"]
+    valence: float | None
+    arousal: float | None
+    created_at: str
 
 
 def now() -> str:
@@ -131,14 +145,15 @@ def get_row(con, entry_id: int):
 
 @app.get("/api/entries", response_model=list[EntrySummary])
 def list_entries(status: Status | None = None):
-    sql, args = "SELECT * FROM entries", ()
+    sql, args = "SELECT e.*, f.word AS feeling FROM entries e LEFT JOIN feeling_labels f ON f.entry_id = e.id", ()
     if status:
-        sql, args = sql + " WHERE status = ?", (status,)
+        sql, args = sql + " WHERE e.status = ?", (status,)
     with db.connect() as con:
-        rows = con.execute(sql + " ORDER BY created_at DESC, id DESC", args).fetchall()
+        rows = con.execute(sql + " ORDER BY e.created_at DESC, e.id DESC", args).fetchall()
     return [
         EntrySummary(id=r["id"], title=r["title"], status=r["status"], created_at=r["created_at"],
-                     updated_at=r["updated_at"], word_count=words(r["body"]), excerpt=excerpt(r["body"]))
+                     updated_at=r["updated_at"], word_count=words(r["body"]), excerpt=excerpt(r["body"]),
+                     feeling=r["feeling"])
         for r in rows
     ]
 
@@ -184,7 +199,14 @@ def delete_entry(entry_id: int):
 def export_all():
     with db.connect() as con:
         rows = con.execute("SELECT * FROM entries ORDER BY created_at").fetchall()
-    return {"app": "write-it-out", "exported_at": now(), "entries": [dict(r) for r in rows]}
+        labels = {r["entry_id"]: dict(r) for r in con.execute("SELECT * FROM feeling_labels")}
+    entries = []
+    for r in rows:
+        e = dict(r)
+        label = labels.get(r["id"])
+        e["feeling"] = {k: label[k] for k in ("word", "source", "valence", "arousal", "created_at")} if label else None
+        entries.append(e)
+    return {"app": "write-it-out", "exported_at": now(), "entries": entries}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -192,5 +214,61 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
     if confirm != "delete":
         raise HTTPException(400, "Pass confirm=delete to delete every entry")
     with db.connect() as con:
+        con.execute("DELETE FROM feeling_labels")
         con.execute("DELETE FROM entries")
+    return Response(status_code=204)
+
+
+# ---------- F2: name the feeling ----------
+
+@app.get("/api/feelings")
+def feeling_vocabulary():
+    """The word list, with NRC VAD positions when the lexicon is installed."""
+    return feelings.vocabulary()
+
+
+@app.get("/api/feelings/recent", response_model=list[str])
+def recent_feelings(limit: int = Query(5, ge=1, le=20)):
+    """The writer's own most recently used words, newest first, without repeats."""
+    with db.connect() as con:
+        rows = con.execute(
+            "SELECT word, MAX(created_at) AS last FROM feeling_labels GROUP BY word ORDER BY last DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [r["word"] for r in rows]
+
+
+@app.get("/api/entries/{entry_id}/feeling", response_model=Feeling | None)
+def read_feeling(entry_id: int):
+    with db.connect() as con:
+        get_row(con, entry_id)
+        row = con.execute("SELECT * FROM feeling_labels WHERE entry_id = ?", (entry_id,)).fetchone()
+    return Feeling(**dict(row)) if row else None
+
+
+@app.put("/api/entries/{entry_id}/feeling", response_model=Feeling)
+def name_feeling(entry_id: int, data: FeelingIn):
+    word = feelings.normalize(data.word)
+    source = "list" if word in feelings.WORDS else "own"
+    if source == "own" and not feelings.valid_own_word(word):
+        raise HTTPException(422, "Use letters only, up to 40 characters")
+    pos = feelings.position(word)
+    with db.connect() as con:
+        if get_row(con, entry_id)["status"] != "done":
+            raise HTTPException(409, "Finish the entry before naming the feeling")
+        con.execute(
+            "INSERT INTO feeling_labels (entry_id, word, source, valence, arousal, created_at) VALUES (?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (entry_id) DO UPDATE SET word = excluded.word, source = excluded.source, "
+            "valence = excluded.valence, arousal = excluded.arousal, created_at = excluded.created_at",
+            (entry_id, word, source, pos[0] if pos else None, pos[1] if pos else None, now()),
+        )
+        row = con.execute("SELECT * FROM feeling_labels WHERE entry_id = ?", (entry_id,)).fetchone()
+    return Feeling(**dict(row))
+
+
+@app.delete("/api/entries/{entry_id}/feeling", status_code=204)
+def clear_feeling(entry_id: int):
+    with db.connect() as con:
+        get_row(con, entry_id)
+        con.execute("DELETE FROM feeling_labels WHERE entry_id = ?", (entry_id,))
     return Response(status_code=204)

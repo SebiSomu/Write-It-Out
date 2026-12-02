@@ -12,6 +12,7 @@ import Write from './pages/Write';
 import Entries from './pages/Entries';
 import EntryPage from './pages/Entry';
 import Settings from './pages/Settings';
+import Feel from './pages/Feel';
 
 render(
   () => (
@@ -20,6 +21,7 @@ render(
       <Route path="/entries" component={Entries} />
       <Route path="/entries/:id" component={EntryPage} />
       <Route path="/entries/:id/edit" component={Write} />
+      <Route path="/entries/:id/feel" component={Feel} />
       <Route path="/settings" component={Settings} />
       <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />
     </Router>

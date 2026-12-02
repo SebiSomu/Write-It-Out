@@ -15,6 +15,17 @@ CREATE TABLE IF NOT EXISTS entries (
     updated_at  TEXT    NOT NULL
 );
 CREATE INDEX IF NOT EXISTS entries_created ON entries (created_at);
+
+-- F2: the feeling the writer named after finishing an entry. One per entry.
+-- valence/arousal are copied from NRC VAD at the time of picking (NULL if not in the lexicon).
+CREATE TABLE IF NOT EXISTS feeling_labels (
+    entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
+    word        TEXT    NOT NULL,
+    source      TEXT    NOT NULL CHECK (source IN ('list', 'own')),
+    valence     REAL,
+    arousal     REAL,
+    created_at  TEXT    NOT NULL
+);
 """
 
 
@@ -24,6 +35,7 @@ def connect():
     con = sqlcipher3.connect(vault.current_db_path())
     try:
         con.execute(vault.key_pragma(key))
+        con.execute("PRAGMA foreign_keys = ON")
         con.row_factory = sqlcipher3.Row
         yield con
         con.commit()

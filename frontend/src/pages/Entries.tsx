@@ -50,6 +50,7 @@ export default function Entries() {
                               <p class="excerpt">{e.excerpt || (e.title ? '' : 'Empty entry')}</p>
                               <div class="meta">
                                 {time(d)}, {plural(e.word_count, 'word')}
+                                {e.feeling && <>, felt {e.feeling}</>}
                                 {e.status === 'draft' && <span class="draft-tag">, unfinished</span>}
                               </div>
                             </span>
