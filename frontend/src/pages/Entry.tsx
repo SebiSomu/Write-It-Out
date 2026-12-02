@@ -24,7 +24,8 @@ export default function EntryPage() {
       <Show when={entry()}>
         {(e) => (
           <article>
-            <h1 class="page-title">{longDate(new Date(e().created_at))}</h1>
+            <p class="note-date">{longDate(new Date(e().created_at))}</p>
+            <h1 class="note-title note-title-read">{e().title || 'Untitled'}</h1>
             <div class="reading">{e().body}</div>
             <div class="actions">
               <Show

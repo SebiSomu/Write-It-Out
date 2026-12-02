@@ -29,7 +29,11 @@ button, input, textarea { font: inherit; color: inherit; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--ink); }
 
-main { flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
+main {
+  flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
+  margin: 0 auto; padding: 0 var(--gutter);
+  display: flex; flex-direction: column;
+}
 
 /* Focus mode: chrome steps back while typing, returns on pointer movement. */
 .shell.is-writing .topbar,
@@ -46,23 +50,41 @@ main { flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter))
 }
 .lede { color: var(--muted); margin: -1rem 0 2rem; max-width: 34rem; }
 
-/* ---------- writing ---------- */
+/* ---------- writing: a note on ruled paper ---------- */
+.note-date { margin: 3rem 0 0.5rem; color: var(--muted); font-size: var(--t-small); }
+.note-title {
+  display: block; width: 100%; padding: 0; margin: 0 0 1.25rem;
+  border: 0; background: transparent;
+  font: 500 var(--t-title)/1.2 var(--serif); letter-spacing: -0.015em;
+  font-variation-settings: 'opsz' 72;
+  caret-color: var(--accent);
+}
+.note-title:focus { outline: none; }
+.note-title::placeholder { color: var(--muted); opacity: 0.55; }
+.note-title-read { margin-bottom: 1.5rem; overflow-wrap: anywhere; }
+
+/* Ruled lines: one rule per --lh, the same as the text's line-height. */
 .page {
-  display: block; width: 100%; min-height: 55dvh;
-  border: 0; padding: 0; margin: 0 0 8rem; resize: none; background: transparent;
-  font: 400 var(--t-page)/1.7 var(--serif);
+  display: block; width: 100%; margin: 0 0 6rem; padding: 0; border: 0; resize: none; overflow: hidden;
+  min-height: calc(var(--lh) * 16);
+  font: 400 var(--t-page)/var(--lh) var(--serif);
   font-variation-settings: 'opsz' 16;
   caret-color: var(--accent);
-  overflow: hidden;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent calc(var(--lh) - 1px),
+    var(--line) calc(var(--lh) - 1px), var(--line) var(--lh)
+  );
 }
 .page:focus { outline: none; }
 .page::placeholder { color: var(--muted); opacity: 0.7; }
 
 .writebar {
-  position: sticky; bottom: 0;
+  position: sticky; bottom: 0; margin-top: auto;
   display: flex; align-items: center; gap: 1.25rem;
-  padding: 0.875rem 0 1.25rem; margin-top: auto;
-  background: linear-gradient(to bottom, transparent, var(--paper) 30%);
+  padding: 0.875rem 0 1.25rem;
+  background: var(--paper);
   border-top: 1px solid var(--rule);
   color: var(--muted); font-size: var(--t-small);
   font-variant-numeric: tabular-nums;
@@ -106,12 +128,13 @@ main { flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter))
 .entry-row a:hover .excerpt { color: var(--ink); }
 .day { font: 400 1.75rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; padding-top: 0.15rem; }
 .weekday { display: block; font: 400 var(--t-small)/1.4 var(--sans); color: var(--muted); margin-top: 0.35rem; }
+.entry-title { font: 500 var(--t-body)/1.4 var(--serif); margin: 0 0 0.15rem; overflow-wrap: anywhere; }
 .excerpt { font: 400 var(--t-body)/1.55 var(--serif); color: color-mix(in srgb, var(--ink) 82%, var(--paper)); margin: 0; }
 .meta { font-size: var(--t-small); color: var(--muted); margin-top: 0.35rem; font-variant-numeric: tabular-nums; }
 .draft-tag { color: var(--accent); }
 
 /* ---------- reading an entry ---------- */
-.reading { font: 400 var(--t-page)/1.7 var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 3rem; }
+.reading { font: 400 var(--t-page)/var(--lh) var(--serif); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 3rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1.25rem 0 3rem; border-top: 1px solid var(--rule); }
 .actions .meta { margin: 0 auto 0 0; }
 
@@ -142,4 +165,5 @@ main { flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter))
 @media (max-width: 30rem) {
   .topbar { gap: 1rem; }
   .page-title { margin-top: 2.25rem; }
+  .note-date { margin-top: 2rem; }
 }

@@ -46,7 +46,8 @@ export default function Entries() {
                               <span class="weekday">{weekdayShort(d)}</span>
                             </span>
                             <span>
-                              <p class="excerpt">{e.excerpt || 'Empty entry'}</p>
+                              {e.title && <p class="entry-title">{e.title}</p>}
+                              <p class="excerpt">{e.excerpt || (e.title ? '' : 'Empty entry')}</p>
                               <div class="meta">
                                 {time(d)}, {plural(e.word_count, 'word')}
                                 {e.status === 'draft' && <span class="draft-tag">, unfinished</span>}

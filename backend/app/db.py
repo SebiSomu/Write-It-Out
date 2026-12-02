@@ -12,6 +12,7 @@ DB_PATH = Path(__file__).resolve().parent.parent / "data" / "journal.sqlite3"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    title       TEXT    NOT NULL DEFAULT '',
     body        TEXT    NOT NULL DEFAULT '',
     status      TEXT    NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'done')),
     created_at  TEXT    NOT NULL,
@@ -26,6 +27,9 @@ def init(path: Path | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with connect(path) as con:
         con.executescript(SCHEMA)
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(entries)")}
+        if "title" not in cols:  # databases created before titles existed
+            con.execute("ALTER TABLE entries ADD COLUMN title TEXT NOT NULL DEFAULT ''")
 
 
 @contextmanager

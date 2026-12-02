@@ -5,6 +5,7 @@
   --ink: #1e2a36;
   --muted: #66717c;
   --rule: #dadfe3;
+  --line: #e4e8eb;   /* ruled-paper lines: fainter than --rule */
   --accent: #2c4a6b;
   --accent-ink: #f6f7f5;
   --danger: #8a2f2f;
@@ -18,6 +19,7 @@
   --t-ui: 0.9375rem;
   --t-body: 1.0625rem;
   --t-page: 1.25rem;     /* the writing itself */
+  --lh: 2.125rem;        /* one ruled line; text line-height equals this */
   --t-title: 2rem;
 
   --measure: 40rem;      /* ~64 characters of serif at --t-page */
@@ -33,6 +35,7 @@
     --ink: #dce3ea;
     --muted: #8d98a3;
     --rule: #2e3843;
+    --line: #232c36;
     --accent: #9db8d6;
     --accent-ink: #192028;
     --danger: #e09a9a;

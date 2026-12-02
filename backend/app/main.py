@@ -3,26 +3,33 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Query, Response
 from pydantic import BaseModel
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import db
 
 app = FastAPI(title="Write It Out")
+# Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
+# where a web page tricks the browser into talking to the local API.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 db.init()
 
 Status = Literal["draft", "done"]
 
 
 class EntryIn(BaseModel):
+    title: str = ""
     body: str = ""
 
 
 class EntryPatch(BaseModel):
+    title: str | None = None
     body: str | None = None
     status: Status | None = None
 
 
 class Entry(BaseModel):
     id: int
+    title: str
     body: str
     status: Status
     created_at: str
@@ -32,6 +39,7 @@ class Entry(BaseModel):
 
 class EntrySummary(BaseModel):
     id: int
+    title: str
     status: Status
     created_at: str
     updated_at: str
@@ -71,7 +79,7 @@ def list_entries(status: Status | None = None):
     with db.connect() as con:
         rows = con.execute(sql + " ORDER BY created_at DESC, id DESC", args).fetchall()
     return [
-        EntrySummary(id=r["id"], status=r["status"], created_at=r["created_at"],
+        EntrySummary(id=r["id"], title=r["title"], status=r["status"], created_at=r["created_at"],
                      updated_at=r["updated_at"], word_count=words(r["body"]), excerpt=excerpt(r["body"]))
         for r in rows
     ]
@@ -81,8 +89,8 @@ def list_entries(status: Status | None = None):
 def create_entry(data: EntryIn):
     ts = now()
     with db.connect() as con:
-        cur = con.execute("INSERT INTO entries (body, created_at, updated_at) VALUES (?, ?, ?)",
-                          (data.body, ts, ts))
+        cur = con.execute("INSERT INTO entries (title, body, created_at, updated_at) VALUES (?, ?, ?, ?)",
+                          (data.title, data.body, ts, ts))
         return to_entry(get_row(con, cur.lastrowid))
 
 
@@ -96,12 +104,13 @@ def read_entry(entry_id: int):
 def update_entry(entry_id: int, data: EntryPatch):
     with db.connect() as con:
         row = get_row(con, entry_id)
+        title = row["title"] if data.title is None else data.title
         body = row["body"] if data.body is None else data.body
         status = row["status"] if data.status is None else data.status
-        if status == "done" and not body.strip():
+        if status == "done" and not (body.strip() or title.strip()):
             raise HTTPException(422, "An empty entry can't be finished")
-        con.execute("UPDATE entries SET body = ?, status = ?, updated_at = ? WHERE id = ?",
-                    (body, status, now(), entry_id))
+        con.execute("UPDATE entries SET title = ?, body = ?, status = ?, updated_at = ? WHERE id = ?",
+                    (title, body, status, now(), entry_id))
         return to_entry(get_row(con, entry_id))
 
 

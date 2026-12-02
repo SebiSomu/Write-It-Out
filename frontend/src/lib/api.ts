@@ -2,6 +2,7 @@ export type Status = 'draft' | 'done';
 
 export interface Entry {
   id: number;
+  title: string;
   body: string;
   status: Status;
   created_at: string;
@@ -11,6 +12,7 @@ export interface Entry {
 
 export interface EntrySummary {
   id: number;
+  title: string;
   status: Status;
   created_at: string;
   updated_at: string;
@@ -44,8 +46,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   list: (status?: Status) => request<EntrySummary[]>(`/entries${status ? `?status=${status}` : ''}`),
   get: (id: number) => request<Entry>(`/entries/${id}`),
-  create: (body: string) => request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ body }) }),
-  update: (id: number, patch: { body?: string; status?: Status }) =>
+  create: (title: string, body: string) =>
+    request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ title, body }) }),
+  update: (id: number, patch: { title?: string; body?: string; status?: Status }) =>
     request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
   removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),

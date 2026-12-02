@@ -13,6 +13,7 @@ export default function Write() {
   const editingId = () => (params.id ? Number(params.id) : null);
 
   const [id, setId] = createSignal<number | null>(null);
+  const [title, setTitle] = createSignal('');
   const [body, setBody] = createSignal('');
   const [startedAt, setStartedAt] = createSignal(new Date());
   const [state, setState] = createSignal<SaveState>('idle');
@@ -21,6 +22,7 @@ export default function Write() {
   const [loading, setLoading] = createSignal(true);
 
   let textarea!: HTMLTextAreaElement;
+  let titleInput!: HTMLInputElement;
   let timer: number | undefined;
   let inflight: Promise<void> = Promise.resolve();
   let dirty = false;
@@ -37,6 +39,7 @@ export default function Write() {
       if (target !== null) {
         const e = await api.get(target);
         setId(e.id);
+        setTitle(e.title);
         setBody(e.body);
         setStartedAt(new Date(e.created_at));
         setSavedAt(new Date(e.updated_at));
@@ -48,8 +51,13 @@ export default function Write() {
       setLoading(false);
       queueMicrotask(() => {
         fit();
-        textarea.focus();
-        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        // A new note starts in the title; a note you're returning to starts at the end of the text.
+        if (id() === null) {
+          titleInput.focus();
+        } else {
+          textarea.focus();
+          textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+        }
       });
     }
   });
@@ -58,17 +66,18 @@ export default function Write() {
     if (!dirty) return inflight;
     dirty = false;
     const text = body();
+    const head = title();
     setState('saving');
     inflight = inflight.then(async () => {
       try {
         const current = id();
         if (current === null) {
-          if (!text.trim()) { setState('idle'); return; }
-          const e = await api.create(text);
+          if (!text.trim() && !head.trim()) { setState('idle'); return; }
+          const e = await api.create(head, text);
           setId(e.id);
           setStartedAt(new Date(e.created_at));
         } else {
-          await api.update(current, { body: text });
+          await api.update(current, { title: head, body: text });
         }
         setSavedAt(new Date());
         setState('saved');
@@ -82,17 +91,18 @@ export default function Write() {
     return inflight;
   };
 
-  const onInput = (value: string) => {
-    setBody(value);
-    fit();
+  const touch = () => {
     dirty = true;
     setWriting(true);
     window.clearTimeout(timer);
     timer = window.setTimeout(save, SAVE_DELAY);
   };
+  const onBody = (value: string) => { setBody(value); fit(); touch(); };
+  const onTitle = (value: string) => { setTitle(value); touch(); };
+  const hasContent = () => !!(body().trim() || title().trim());
 
   const finish = async () => {
-    if (!body().trim()) return;
+    if (!hasContent()) return;
     window.clearTimeout(timer);
     dirty = true;
     await save();
@@ -134,21 +144,36 @@ export default function Write() {
 
   return (
     <>
-      <h1 class="page-title">{longDate(startedAt())}</h1>
-      <label for="page" class="skip">Journal entry</label>
+      <p class="note-date">{longDate(startedAt())}</p>
+      <label for="note-title" class="skip">Title</label>
+      <input
+        id="note-title"
+        ref={titleInput}
+        class="note-title"
+        value={title()}
+        onInput={(e) => onTitle(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); textarea.focus(); } else onKeyDown(e);
+        }}
+        placeholder="Title"
+        maxLength={120}
+        autocomplete="off"
+        disabled={loading()}
+      />
+      <label for="page" class="skip">Entry</label>
       <textarea
         id="page"
         ref={textarea}
         class="page"
         value={body()}
-        onInput={(e) => onInput(e.currentTarget.value)}
+        onInput={(e) => onBody(e.currentTarget.value)}
         onKeyDown={onKeyDown}
-        placeholder={loading() ? '' : 'What’s on your mind?'}
+        placeholder={loading() ? '' : 'Start writing…'}
         disabled={loading()}
         spellcheck
       />
       <div class="writebar">
-        <span>{plural(countWords(body()), 'word')}</span>
+        <span>{plural(countWords(`${title()} ${body()}`), 'word')}</span>
         <span class={state() === 'error' ? 'status-error' : 'status-saved'} role="status" aria-live="polite">
           {status()}
         </span>
@@ -157,7 +182,7 @@ export default function Write() {
           <span class="notice">{error()}</span>
         </Show>
         <span class="hint">Ctrl + Enter</span>
-        <button class="btn btn-primary" onClick={finish} disabled={!body().trim() || loading()}>
+        <button class="btn btn-primary" onClick={finish} disabled={!hasContent() || loading()}>
           Done
         </button>
       </div>
