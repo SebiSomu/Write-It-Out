@@ -1,7 +1,6 @@
 import { A, useNavigate, useParams } from '@solidjs/router';
 import { createResource, createSignal, Show } from 'solid-js';
 import { api } from '../lib/api';
-import Markers from '../components/Markers';
 import { longDate, plural, time } from '../lib/dates';
 
 export default function EntryPage() {
@@ -36,7 +35,6 @@ export default function EntryPage() {
                 </Show>
               </p>
             </Show>
-            <Show when={e().status === 'done'}><Markers entryId={e().id} /></Show>
             <div class="actions">
               <Show
                 when={confirming()}
