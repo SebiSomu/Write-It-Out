@@ -1,41 +1,51 @@
-"""Mood model: a pretrained text encoder with a small head that predicts valence and arousal.
+"""Encoder models: a pretrained text encoder, mean pooling, and a small linear head.
 
-Predictions are squashed into 1-5, the scale of EmoBank and of the evaluation set.
+- MoodRegressor (F3): valence and arousal, squashed into 1-5 (EmoBank's scale).
+- EmotionClassifier (F5): 28 independent GoEmotions labels (27 emotions + neutral), with
+  one decision threshold per label tuned on the dev split.
+
+Both save to a directory holding encoder/, head.pt and model.json; `load` picks the class
+from model.json.
 """
 import json
 from pathlib import Path
 
 import torch
 from torch import nn
-from transformers import AutoConfig, AutoModel, AutoTokenizer, PretrainedConfig
+from transformers import AutoModel, AutoTokenizer, PretrainedConfig
 
 DEFAULT_ENCODER = "distilroberta-base"  # Apache-2.0, 82M parameters; small enough for local inference
 LOW, HIGH = 1.0, 5.0
 
 
-class MoodRegressor(nn.Module):
+class EncoderModel(nn.Module):
+    kind = "base"
+    n_out = 0
+
     def __init__(self, encoder: nn.Module, max_length: int = 128, encoder_name: str = DEFAULT_ENCODER):
         super().__init__()
         self.encoder = encoder
         self.max_length = max_length
         self.encoder_name = encoder_name
-        hidden = encoder.config.hidden_size
-        self.head = nn.Sequential(nn.Dropout(0.1), nn.Linear(hidden, 2))
+        self.head = nn.Sequential(nn.Dropout(0.1), nn.Linear(encoder.config.hidden_size, self.n_out))
 
     @classmethod
-    def from_pretrained_encoder(cls, name: str = DEFAULT_ENCODER, max_length: int = 128) -> "MoodRegressor":
+    def from_pretrained_encoder(cls, name: str = DEFAULT_ENCODER, max_length: int = 128):
         return cls(AutoModel.from_pretrained(name), max_length, name)
 
     @classmethod
-    def from_config(cls, config: PretrainedConfig, max_length: int = 128) -> "MoodRegressor":
+    def from_config(cls, config: PretrainedConfig, max_length: int = 128):
         """Randomly initialised encoder. Only for tests; it knows nothing about language."""
         return cls(AutoModel.from_config(config), max_length, "random-init")
 
-    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+    def head_output(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
         hidden = self.encoder(input_ids=input_ids, attention_mask=attention_mask).last_hidden_state
         mask = attention_mask.unsqueeze(-1).to(hidden.dtype)
         pooled = (hidden * mask).sum(1) / mask.sum(1).clamp(min=1.0)  # mean over real tokens
-        return LOW + (HIGH - LOW) * torch.sigmoid(self.head(pooled))  # [batch, 2] = (valence, arousal)
+        return self.head(pooled)
+
+    def meta(self) -> dict:
+        return {"kind": self.kind, "encoder": self.encoder_name, "max_length": self.max_length}
 
     def save(self, out_dir: Path, tokenizer, extra: dict | None = None) -> None:
         out_dir = Path(out_dir)
@@ -43,28 +53,84 @@ class MoodRegressor(nn.Module):
         self.encoder.save_pretrained(out_dir / "encoder")
         tokenizer.save_pretrained(out_dir / "encoder")
         torch.save(self.head.state_dict(), out_dir / "head.pt")
-        meta = {"encoder": self.encoder_name, "max_length": self.max_length, "outputs": ["valence", "arousal"],
-                "scale": [LOW, HIGH], **(extra or {})}
-        (out_dir / "model.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        (out_dir / "model.json").write_text(json.dumps({**self.meta(), **(extra or {})}, indent=2), encoding="utf-8")
 
-    @classmethod
-    def load(cls, model_dir: Path, device: str = "cpu") -> tuple["MoodRegressor", object, dict]:
+    @staticmethod
+    def load(model_dir: Path, device: str = "cpu"):
+        """Returns (model, tokenizer, meta) for any saved EncoderModel."""
         model_dir = Path(model_dir)
         meta = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
-        encoder = AutoModel.from_pretrained(model_dir / "encoder")
-        model = cls(encoder, meta["max_length"], meta["encoder"])
+        cls = {"mood": MoodRegressor, "emotions": EmotionClassifier}[meta.get("kind", "mood")]
+        model = cls(AutoModel.from_pretrained(model_dir / "encoder"), meta["max_length"], meta["encoder"])
         model.head.load_state_dict(torch.load(model_dir / "head.pt", map_location=device))
+        if isinstance(model, EmotionClassifier) and "thresholds" in meta:
+            model.thresholds = [float(t) for t in meta["thresholds"]]
         tokenizer = AutoTokenizer.from_pretrained(model_dir / "encoder")
         return model.to(device).eval(), tokenizer, meta
 
 
+class MoodRegressor(EncoderModel):
+    kind = "mood"
+    n_out = 2
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        """[batch, 2] = (valence, arousal) on 1-5."""
+        return LOW + (HIGH - LOW) * torch.sigmoid(self.head_output(input_ids, attention_mask))
+
+    def meta(self) -> dict:
+        return {**super().meta(), "outputs": ["valence", "arousal"], "scale": [LOW, HIGH]}
+
+
+class EmotionClassifier(EncoderModel):
+    kind = "emotions"
+
+    def __init__(self, encoder: nn.Module, max_length: int = 128, encoder_name: str = DEFAULT_ENCODER):
+        from .data import EMOTIONS
+        self.labels = list(EMOTIONS)
+        self.n_out = len(self.labels)
+        super().__init__(encoder, max_length, encoder_name)
+        self.thresholds = [0.5] * self.n_out
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        """[batch, 28] logits; apply sigmoid for per-label probabilities."""
+        return self.head_output(input_ids, attention_mask)
+
+    def meta(self) -> dict:
+        return {**super().meta(), "labels": self.labels, "thresholds": [round(t, 3) for t in self.thresholds]}
+
+
+# Kept for code written against the first version of this module.
+load = EncoderModel.load
+
+
+def _batches(model: EncoderModel, tokenizer, texts: list[str], batch_size: int, device: str):
+    model.eval()
+    for i in range(0, len(texts), batch_size):
+        yield tokenizer(texts[i:i + batch_size], padding=True, truncation=True,
+                        max_length=model.max_length, return_tensors="pt").to(device)
+
+
 @torch.no_grad()
 def predict(model: MoodRegressor, tokenizer, texts: list[str], batch_size: int = 32, device: str = "cpu") -> list[tuple[float, float]]:
-    model.eval()
+    """Valence and arousal per text."""
     out: list[tuple[float, float]] = []
-    for i in range(0, len(texts), batch_size):
-        batch = tokenizer(texts[i:i + batch_size], padding=True, truncation=True,
-                          max_length=model.max_length, return_tensors="pt").to(device)
-        preds = model(batch["input_ids"], batch["attention_mask"]).cpu().tolist()
-        out.extend((p[0], p[1]) for p in preds)
+    for batch in _batches(model, tokenizer, texts, batch_size, device):
+        out.extend((p[0], p[1]) for p in model(batch["input_ids"], batch["attention_mask"]).cpu().tolist())
     return out
+
+
+@torch.no_grad()
+def predict_proba(model: EmotionClassifier, tokenizer, texts: list[str], batch_size: int = 32, device: str = "cpu") -> list[list[float]]:
+    """Per-label probabilities (28 per text, in EMOTIONS order)."""
+    out: list[list[float]] = []
+    for batch in _batches(model, tokenizer, texts, batch_size, device):
+        out.extend(torch.sigmoid(model(batch["input_ids"], batch["attention_mask"])).cpu().tolist())
+    return out
+
+
+def decide(probs: list[float], labels: list[str], thresholds: list[float]) -> list[str]:
+    """Labels whose probability clears their threshold. If none do, the single most likely label,
+    so every sentence gets an answer (the same convention as the GoEmotions data, where every
+    example has at least one label)."""
+    chosen = [l for l, p, t in zip(labels, probs, thresholds) if p >= t]
+    return chosen or [labels[max(range(len(probs)), key=probs.__getitem__)]]

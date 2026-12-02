@@ -1,6 +1,6 @@
 # writeitout_ml
 
-The models behind Write It Out. So far only **mood (F3)**: valence and arousal for every sentence, on a 1–5 scale.
+The models behind Write It Out. So far: **mood (F3)**, valence and arousal for every sentence on a 1–5 scale, and **emotion categories (F5)**, the 27 GoEmotions emotions + neutral per sentence.
 
 ## Layout
 
@@ -8,10 +8,12 @@ The models behind Write It Out. So far only **mood (F3)**: valence and arousal f
 |---|---|
 | `segment.py` | Sentence splitting with character offsets (pysbd, the same splitter that built the eval set). |
 | `data.py` | Loads EmoBank **writer** ratings (official train/dev/test) and the 400-sentence eval set. |
-| `model.py` | `MoodRegressor`: pretrained encoder (default `distilroberta-base`), mean pooling, linear head, output squashed to 1–5. |
-| `train.py` | Fine-tuning on EmoBank train, model selection on dev only. Writes `model.json` and `training.json` next to the weights. |
-| `evaluate.py` | Pearson r, MAE and RMSE per dimension; a mean baseline. |
-| `inference.py` | `analyze(text)` → per-sentence scores with offsets, entry average, first-to-last shift. |
+| `model.py` | Pretrained encoder (default `distilroberta-base`) + mean pooling + linear head. `MoodRegressor` squashes to 1–5; `EmotionClassifier` gives 28 independent probabilities with per-label thresholds. |
+| `train.py` | Mood: fine-tuning on EmoBank train, model selection on dev only. Writes `model.json` and `training.json` next to the weights. |
+| `train_emotions.py` | Emotions: fine-tuning on GoEmotions train; per-label thresholds and the best epoch chosen on dev. |
+| `evaluate.py` | Mood: Pearson r, MAE and RMSE per dimension; a mean baseline. |
+| `emotions_eval.py` | Emotions: macro-F1, micro-F1, exact match, per-label P/R/F1; an always-`neutral` baseline. |
+| `inference.py` | `analyze(text)` runs whichever models are trained: per-sentence mood and emotions with offsets, entry average, first-to-last shift. An untrained model is reported as `null`. |
 
 ## Setup
 
@@ -29,6 +31,8 @@ python -m writeitout_ml.evaluate --model checkpoints/mood-YYYY-MM-DD --on emoban
 python -m writeitout_ml.evaluate --model checkpoints/mood-YYYY-MM-DD --on eval-set
 ```
 
+For emotions: `python -m writeitout_ml.train_emotions --epochs 3`, then `python -m writeitout_ml.emotions_eval --model checkpoints/emotions-YYYY-MM-DD --on goemotions-test` (or `--on eval-set`). GoEmotions is about 5× larger than EmoBank, so expect roughly 5× the training time.
+
 A GPU helps; on CPU expect hours rather than minutes. Checkpoints go to `ml/checkpoints/` (git-ignored).
 
 ## Baseline (no training)
@@ -42,6 +46,15 @@ Predicting the EmoBank train mean for every sentence:
 
 Pearson r is undefined for a constant prediction, so a trained model has to show r > 0 and lower error than this.
 
+Emotions, predicting `neutral` (GoEmotions' most frequent label) for every sentence:
+
+| Test set | n | Macro-F1 | Micro-F1 | Exact match |
+|---|---|---|---|---|
+| GoEmotions test | 5,427 | 0.018 | 0.304 | 0.296 |
+| Eval set (labels by Claude, an LLM) | 388 | 0.009 | 0.115 | 0.137 |
+
+Macro-F1 is the main metric: it weighs rare emotions (grief, pride, relief) as much as common ones. On the eval set it averages over the 26 labels that occur there (no `embarrassment` or `realization`).
+
 ## Known issue: different label spread
 
 EmoBank writer ratings sit close to the middle (train SD: valence 0.34, arousal 0.32). The eval set uses the whole scale
@@ -49,8 +62,14 @@ EmoBank writer ratings sit close to the middle (train SD: valence 0.34, arousal 
 will look poor even if it ranks sentences well**. Use **Pearson r** as the main metric across datasets, and decide on
 rescaling only after seeing trained results (any rescaling must be fitted on training or dev data, never on the eval set).
 
+## Known issue: different label habits (emotions)
+
+On GoEmotions a third of sentences are `neutral` and a sentence has 1.18 labels on average; on the eval set 14% are `neutral`, with 1.43 labels per sentence. The eval set comes from journals about one's own feelings, so this gap is expected, but it means GoEmotions-tuned thresholds may under-label journal text. As with mood, don't tune anything on the eval set.
+
 ## Caveats
 
 - The eval set's labels come from Claude (an LLM), not from human annotators. Results on it are a comparison with one
   LLM annotator, and comparing a zero-shot LLM against it later would be circular.
+- GoEmotions states no separate data license (the repository is Apache-2.0); keep trained emotion weights private until that's clear.
+- Per the plan, emotion labels only help pick between nearby feeling words (F2); the app never shows them as a verdict on their own.
 - Facebook VA (the plan's second training set) isn't obtained; training uses EmoBank alone.
