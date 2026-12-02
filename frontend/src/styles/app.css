@@ -28,6 +28,8 @@ button, input, textarea { font: inherit; color: inherit; }
 .nav a { color: var(--muted); text-decoration: none; padding: 0.25rem 0; border-bottom: 1px solid transparent; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--ink); }
+.nav-btn { border: 0; background: none; padding: 0.25rem 0; cursor: pointer; color: var(--muted); border-bottom: 1px solid transparent; }
+.nav-btn:hover { color: var(--ink); }
 
 main {
   flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
@@ -151,6 +153,14 @@ main {
   border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised);
 }
 .input:focus-visible { outline-offset: 0; }
+
+/* ---------- unlock ---------- */
+.unlock { max-width: 26rem; }
+.field-label { display: block; font-weight: 500; margin: 1.25rem 0 0.4rem; }
+.input-wide { width: 100%; }
+.unlock .meta { margin-top: 0.5rem; }
+.unlock-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.75rem; }
+.unlock-actions .notice { margin: 0; }
 
 /* ---------- states ---------- */
 .empty { padding: 2rem 0; }

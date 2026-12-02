@@ -1,17 +1,56 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db
+from . import db, vault
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
 # where a web page tricks the browser into talking to the local API.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
-db.init()
+
+
+@app.exception_handler(vault.Locked)
+def _locked(_: Request, __: vault.Locked):
+    return JSONResponse({"detail": "The journal is locked"}, status_code=423)
+
+
+@app.exception_handler(vault.VaultError)
+def _vault_error(_: Request, exc: vault.VaultError):
+    return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+
+class Passphrase(BaseModel):
+    passphrase: str
+
+
+@app.get("/api/vault")
+def vault_status():
+    return {"status": vault.status(), "min_length": vault.MIN_PASSPHRASE}
+
+
+@app.post("/api/vault/setup")
+def vault_setup(data: Passphrase):
+    vault.setup(data.passphrase)
+    db.init()
+    return {"status": vault.status()}
+
+
+@app.post("/api/vault/unlock")
+def vault_unlock(data: Passphrase):
+    vault.unlock(data.passphrase)
+    db.init()
+    return {"status": vault.status()}
+
+
+@app.post("/api/vault/lock")
+def vault_lock():
+    vault.lock()
+    return {"status": vault.status()}
 
 Status = Literal["draft", "done"]
 

@@ -38,11 +38,11 @@ export default function Settings() {
   return (
     <>
       <h1 class="page-title">Settings</h1>
-      <p class="lede">Your entries are stored only on this computer. They aren’t encrypted yet.</p>
+      <p class="lede">Your entries are encrypted with your passphrase and stored only on this computer.</p>
 
       <section class="setting">
         <h2>Export entries</h2>
-        <p>Download every entry as a JSON file you can keep or move to another computer.</p>
+        <p>Download every entry as a JSON file. The file isn’t encrypted, so keep it somewhere safe.</p>
         <button class="btn" onClick={exportAll}>Export entries</button>
       </section>
 

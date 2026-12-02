@@ -1,13 +1,9 @@
-"""SQLite storage for entries.
-
-Plain SQLite for now. Encryption (SQLCipher + Argon2id passphrase) replaces
-`connect()` in the next step; the rest of the code does not change.
-"""
-import sqlite3
+"""Encrypted SQLite (SQLCipher) storage for entries. Opening needs the vault key."""
 from contextlib import contextmanager
-from pathlib import Path
 
-DB_PATH = Path(__file__).resolve().parent.parent / "data" / "journal.sqlite3"
+import sqlcipher3
+
+from . import vault
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS entries (
@@ -22,23 +18,23 @@ CREATE INDEX IF NOT EXISTS entries_created ON entries (created_at);
 """
 
 
-def init(path: Path | None = None) -> None:
-    path = path or DB_PATH
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with connect(path) as con:
-        con.executescript(SCHEMA)
-        cols = {r["name"] for r in con.execute("PRAGMA table_info(entries)")}
-        if "title" not in cols:  # databases created before titles existed
-            con.execute("ALTER TABLE entries ADD COLUMN title TEXT NOT NULL DEFAULT ''")
-
-
 @contextmanager
-def connect(path: Path | None = None):
-    con = sqlite3.connect(path or DB_PATH)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA foreign_keys = ON")
+def connect():
+    key = vault.current_key()  # raises vault.Locked when locked
+    con = sqlcipher3.connect(vault.DB_PATH)
     try:
+        con.execute(vault.key_pragma(key))
+        con.row_factory = sqlcipher3.Row
         yield con
         con.commit()
     finally:
         con.close()
+
+
+def init() -> None:
+    """Create or upgrade the schema. Called right after setup/unlock."""
+    with connect() as con:
+        con.executescript(SCHEMA)
+        cols = {r["name"] for r in con.execute("PRAGMA table_info(entries)")}
+        if "title" not in cols:  # journals created before titles existed
+            con.execute("ALTER TABLE entries ADD COLUMN title TEXT NOT NULL DEFAULT ''")

@@ -3,6 +3,7 @@ import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { api, ApiError } from '../lib/api';
 import { countWords, longDate, plural, time } from '../lib/dates';
 import { setWriting } from '../components/Shell';
+import { beforeLock } from '../lib/vault';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 const SAVE_DELAY = 800;
@@ -125,8 +126,10 @@ export default function Write() {
   };
 
   const flush = () => { if (dirty) save(); };
+  const unregister = beforeLock(() => { window.clearTimeout(timer); return save(); });
   window.addEventListener('beforeunload', flush);
   onCleanup(() => {
+    unregister();
     window.clearTimeout(timer);
     window.removeEventListener('beforeunload', flush);
     flush();
