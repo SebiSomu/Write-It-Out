@@ -87,3 +87,6 @@ backend/data/
 
 # NRC VAD lexicon: non-commercial licence, download manually
 backend/datasets/nrc_vad/
+
+# trained models (large; may inherit dataset licence terms)
+ml/checkpoints/
