@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, feelings, vault
+from . import db, feelings, vault, vocabulary
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -236,6 +236,16 @@ def recent_feelings(limit: int = Query(5, ge=1, le=20)):
             (limit,),
         ).fetchall()
     return [r["word"] for r in rows]
+
+
+@app.get("/api/feelings/vocabulary")
+def feeling_vocabulary_stats(tz_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC")):
+    """F4: your feeling words per month (counts, distinct words, new words, entropy)."""
+    with db.connect() as con:
+        rows = con.execute(
+            "SELECT f.word, e.created_at FROM feeling_labels f JOIN entries e ON e.id = f.entry_id"
+        ).fetchall()
+    return vocabulary.by_month([(r["word"], r["created_at"]) for r in rows], tz_offset)
 
 
 @app.get("/api/entries/{entry_id}/feeling", response_model=Feeling | None)

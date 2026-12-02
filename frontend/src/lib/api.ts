@@ -36,6 +36,21 @@ export interface Vocabulary {
   unplaced: string[];
 }
 
+export interface MonthVocabulary {
+  month: string;
+  labels: number;
+  distinct: number;
+  entropy_bits: number | null;
+  words: { word: string; count: number }[];
+  new_words: string[];
+}
+
+export interface VocabularyStats {
+  total: { labels: number; distinct: number; entropy_bits: number | null };
+  months: MonthVocabulary[];
+  min_for_entropy: number;
+}
+
 export interface Feeling {
   entry_id: number;
   word: string;
@@ -83,6 +98,7 @@ export const api = {
   removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
   exportAll: () => request<unknown>('/export'),
   feelings: () => request<Vocabulary>('/feelings'),
+  vocabularyStats: (tzOffset: number) => request<VocabularyStats>(`/feelings/vocabulary?tz_offset=${tzOffset}`),
   recentFeelings: () => request<string[]>('/feelings/recent'),
   getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
   setFeeling: (id: number, word: string) =>
