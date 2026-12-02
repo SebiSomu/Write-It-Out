@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS feeling_labels (
     arousal     REAL,
     created_at  TEXT    NOT NULL
 );
+
+-- Small per-account settings, e.g. the first name used for the own-name marker (F7).
+CREATE TABLE IF NOT EXISTS profile (
+    key    TEXT PRIMARY KEY,
+    value  TEXT NOT NULL
+);
 """
 
 

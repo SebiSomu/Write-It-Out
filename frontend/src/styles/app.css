@@ -180,6 +180,21 @@ main {
 .vocab-words li { font: 400 var(--t-page)/1.5 var(--serif); }
 .vocab-count { margin-left: 0.3rem; font: 400 var(--t-small)/1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums; }
 .vocab-new { margin: 0.9rem 0 0; font-size: var(--t-ui); color: var(--muted); }
+.markers { margin: 0 0 2.5rem; }
+.markers-note { margin: 0 0 1rem; font-size: var(--t-ui); color: var(--muted); }
+.marker-list { margin: 0; }
+.marker { display: grid; grid-template-columns: 11rem 1fr; gap: 0.25rem 1.25rem; padding: 0.65rem 0; border-top: 1px solid var(--line); }
+.marker dt { font-size: var(--t-ui); font-weight: 500; }
+.marker dd { margin: 0; display: flex; flex-direction: column; gap: 0.15rem; font-size: var(--t-ui); }
+.marker-compare { color: var(--muted); }
+.marker-compare[data-trend='higher'], .marker-compare[data-trend='lower'] { color: var(--ink); }
+.marker-words { font: italic 400 var(--t-body)/1.4 var(--serif); color: var(--muted); }
+.markers-about { margin-top: 1rem; font-size: var(--t-ui); color: var(--muted); }
+.markers-about summary { cursor: pointer; width: fit-content; }
+.markers-about summary:hover { color: var(--ink); }
+.markers-about p, .markers-about ul { max-width: 40rem; }
+.markers-about li { margin: 0.35rem 0; }
+@media (max-width: 560px) { .marker { grid-template-columns: 1fr; } }
 .confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; width: 100%; }
 .confirm p { margin: 0 auto 0 0; }
 

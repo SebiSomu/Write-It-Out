@@ -1,4 +1,4 @@
-import { createSignal, Show } from 'solid-js';
+import { createResource, createSignal, Show } from 'solid-js';
 import { api } from '../lib/api';
 import { deleteAccount, username } from '../lib/vault';
 
@@ -7,6 +7,21 @@ export default function Settings() {
   const [accountPass, setAccountPass] = createSignal('');
   const [message, setMessage] = createSignal('');
   const [error, setError] = createSignal('');
+  const [profile] = createResource(api.profile);
+  const [firstName, setFirstName] = createSignal<string | null>(null);
+  const nameValue = () => firstName() ?? profile()?.first_name ?? '';
+
+  const saveName = async (e: Event) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const p = await api.setProfile(nameValue());
+      setFirstName(p.first_name);
+      setMessage(p.first_name ? `Your name is set to ${p.first_name}.` : 'Your name is cleared.');
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
 
   const exportAll = async () => {
     setError('');
@@ -41,6 +56,17 @@ export default function Settings() {
     <>
       <h1 class="page-title">Settings</h1>
       <p class="lede">Logged in as {username()}. Your entries are encrypted with your password and stored only on this computer.</p>
+
+      <section class="setting">
+        <h2>Your first name</h2>
+        <p>Optional. Used only to count when you write about yourself by name (see “Language” on an entry). Stored encrypted with your entries.</p>
+        <form class="row" onSubmit={saveName}>
+          <label for="first-name" class="skip">First name</label>
+          <input id="first-name" class="input" value={nameValue()} onInput={(e) => setFirstName(e.currentTarget.value)}
+            maxLength={40} autocomplete="given-name" placeholder="First name" />
+          <button class="btn" type="submit">Save name</button>
+        </form>
+      </section>
 
       <section class="setting">
         <h2>Export entries</h2>

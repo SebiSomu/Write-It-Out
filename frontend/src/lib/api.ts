@@ -51,6 +51,26 @@ export interface VocabularyStats {
   min_for_entropy: number;
 }
 
+export interface Marker {
+  key: 'i_me' | 'my' | 'absolutist' | 'own_name';
+  label: string;
+  count: number;
+  per_100: number;
+  words: { word: string; count: number }[];
+  spans: [number, number][];
+  baseline: { entries: number; days: number; mean_per_100: number; sd: number } | null;
+  z: number | null;
+  comparison: 'higher' | 'lower' | 'usual' | null;
+}
+
+export interface Markers {
+  words: number;
+  min_words: number;
+  min_baseline_entries: number;
+  baseline_candidates: number;
+  markers: Marker[];
+}
+
 export interface Feeling {
   entry_id: number;
   word: string;
@@ -90,18 +110,18 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   list: (status?: Status) => request<EntrySummary[]>(`/entries${status ? `?status=${status}` : ''}`),
   get: (id: number) => request<Entry>(`/entries/${id}`),
-  create: (title: string, body: string) =>
-    request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ title, body }) }),
-  update: (id: number, patch: { title?: string; body?: string; status?: Status }) =>
-    request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  create: (title: string, body: string) => request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ title, body }) }),
+  update: (id: number, patch: { title?: string; body?: string; status?: Status }) => request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
   removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
   exportAll: () => request<unknown>('/export'),
   feelings: () => request<Vocabulary>('/feelings'),
   vocabularyStats: (tzOffset: number) => request<VocabularyStats>(`/feelings/vocabulary?tz_offset=${tzOffset}`),
+  markers: (id: number) => request<Markers>(`/entries/${id}/markers`),
+  profile: () => request<{ first_name: string }>('/profile'),
+  setProfile: (first_name: string) => request<{ first_name: string }>('/profile', { method: 'PUT', body: JSON.stringify({ first_name }) }),
   recentFeelings: () => request<string[]>('/feelings/recent'),
   getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
-  setFeeling: (id: number, word: string) =>
-    request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
+  setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
   clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
 };

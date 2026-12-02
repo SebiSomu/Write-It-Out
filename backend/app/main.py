@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -6,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, feelings, vault, vocabulary
+from . import db, feelings, markers, vault, vocabulary
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -104,6 +105,10 @@ class EntrySummary(BaseModel):
     word_count: int
     excerpt: str
     feeling: str | None = None
+
+
+class Profile(BaseModel):
+    first_name: str = ""
 
 
 class FeelingIn(BaseModel):
@@ -282,3 +287,39 @@ def clear_feeling(entry_id: int):
         get_row(con, entry_id)
         con.execute("DELETE FROM feeling_labels WHERE entry_id = ?", (entry_id,))
     return Response(status_code=204)
+
+
+
+# ---------- F7: language markers ----------
+
+def get_first_name(con) -> str | None:
+    row = con.execute("SELECT value FROM profile WHERE key = 'first_name'").fetchone()
+    return row["value"] if row and row["value"] else None
+
+
+@app.get("/api/profile", response_model=Profile)
+def read_profile():
+    with db.connect() as con:
+        return Profile(first_name=get_first_name(con) or "")
+
+
+@app.put("/api/profile", response_model=Profile)
+def update_profile(data: Profile):
+    name = data.first_name.strip()
+    if name and not re.fullmatch(r"[A-Za-z][A-Za-z'-]{0,39}", name):
+        raise HTTPException(422, "Use one word, letters only")
+    with db.connect() as con:
+        con.execute("INSERT INTO profile (key, value) VALUES ('first_name', ?) "
+                    "ON CONFLICT (key) DO UPDATE SET value = excluded.value", (name,))
+    return Profile(first_name=name)
+
+
+@app.get("/api/entries/{entry_id}/markers")
+def entry_markers(entry_id: int):
+    """Marker counts for one entry, each next to the writer's own 30-day baseline."""
+    with db.connect() as con:
+        entry = dict(get_row(con, entry_id))
+        history = [dict(r) for r in con.execute(
+            "SELECT id, body, created_at FROM entries WHERE status = 'done' AND id != ?", (entry_id,))]
+        name = get_first_name(con)
+    return markers.describe(entry, history, name)
