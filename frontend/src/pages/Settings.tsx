@@ -1,8 +1,10 @@
 import { createSignal, Show } from 'solid-js';
 import { api } from '../lib/api';
+import { deleteAccount, username } from '../lib/vault';
 
 export default function Settings() {
   const [confirmText, setConfirmText] = createSignal('');
+  const [accountPass, setAccountPass] = createSignal('');
   const [message, setMessage] = createSignal('');
   const [error, setError] = createSignal('');
 
@@ -38,7 +40,7 @@ export default function Settings() {
   return (
     <>
       <h1 class="page-title">Settings</h1>
-      <p class="lede">Your entries are encrypted with your passphrase and stored only on this computer.</p>
+      <p class="lede">Logged in as {username()}. Your entries are encrypted with your password and stored only on this computer.</p>
 
       <section class="setting">
         <h2>Export entries</h2>
@@ -63,6 +65,20 @@ export default function Settings() {
             Delete all entries
           </button>
         </div>
+      </section>
+
+      <section class="setting">
+        <h2>Delete account</h2>
+        <p>Deletes this account and all its entries from this computer. This can’t be undone. Enter your password to confirm.</p>
+        <form class="field" onSubmit={async (e) => {
+          e.preventDefault(); setError('');
+          try { await deleteAccount(accountPass()); } catch (err) { setError((err as Error).message); setAccountPass(''); }
+        }}>
+          <label for="account-pass" class="skip">Password</label>
+          <input id="account-pass" class="input" type="password" placeholder="Password" autocomplete="current-password"
+            value={accountPass()} onInput={(e) => setAccountPass(e.currentTarget.value)} />
+          <button class="btn btn-danger" type="submit" disabled={!accountPass()}>Delete account</button>
+        </form>
       </section>
 
       <Show when={message()}><p role="status" class="meta">{message()}</p></Show>

@@ -20,8 +20,8 @@ CREATE INDEX IF NOT EXISTS entries_created ON entries (created_at);
 
 @contextmanager
 def connect():
-    key = vault.current_key()  # raises vault.Locked when locked
-    con = sqlcipher3.connect(vault.DB_PATH)
+    key = vault.current_key()  # raises vault.Locked when nobody is logged in
+    con = sqlcipher3.connect(vault.current_db_path())
     try:
         con.execute(vault.key_pragma(key))
         con.row_factory = sqlcipher3.Row
@@ -32,7 +32,7 @@ def connect():
 
 
 def init() -> None:
-    """Create or upgrade the schema. Called right after setup/unlock."""
+    """Create or upgrade the schema. Called right after login or registration."""
     with connect() as con:
         con.executescript(SCHEMA)
         cols = {r["name"] for r in con.execute("PRAGMA table_info(entries)")}

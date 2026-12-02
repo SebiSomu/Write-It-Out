@@ -24,33 +24,52 @@ def _vault_error(_: Request, exc: vault.VaultError):
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
 
-class Passphrase(BaseModel):
-    passphrase: str
+class Credentials(BaseModel):
+    username: str
+    password: str
 
 
-@app.get("/api/vault")
-def vault_status():
-    return {"status": vault.status(), "min_length": vault.MIN_PASSPHRASE}
+class Password(BaseModel):
+    password: str
 
 
-@app.post("/api/vault/setup")
-def vault_setup(data: Passphrase):
-    vault.setup(data.passphrase)
+@app.get("/api/auth")
+def auth_status():
+    return vault.status()
+
+
+@app.post("/api/auth/register")
+def auth_register(data: Credentials):
+    vault.register(data.username, data.password)
     db.init()
-    return {"status": vault.status()}
+    return vault.status()
 
 
-@app.post("/api/vault/unlock")
-def vault_unlock(data: Passphrase):
-    vault.unlock(data.passphrase)
+@app.post("/api/auth/claim")
+def auth_claim(data: Credentials):
+    vault.claim_legacy(data.username, data.password)
     db.init()
-    return {"status": vault.status()}
+    return vault.status()
 
 
-@app.post("/api/vault/lock")
-def vault_lock():
-    vault.lock()
-    return {"status": vault.status()}
+@app.post("/api/auth/login")
+def auth_login(data: Credentials):
+    vault.login(data.username, data.password)
+    db.init()
+    return vault.status()
+
+
+@app.post("/api/auth/logout")
+def auth_logout():
+    vault.logout()
+    return vault.status()
+
+
+@app.post("/api/auth/delete-account")
+def auth_delete(data: Password):
+    vault.delete_account(data.password)
+    return vault.status()
+
 
 Status = Literal["draft", "done"]
 

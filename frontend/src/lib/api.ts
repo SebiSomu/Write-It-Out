@@ -1,4 +1,4 @@
-import { setVault } from './vault';
+import { setSession } from './vault';
 
 export type Status = 'draft' | 'done';
 
@@ -39,8 +39,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(0, "Can't reach the journal service. Start the backend and try again.");
   }
   if (res.status === 423) {
-    setVault('locked');
-    throw new ApiError(423, 'The journal is locked.');
+    setSession('out');
+    throw new ApiError(423, 'You’re logged out. Log in to continue.');
   }
   if (!res.ok) {
     const detail = await res.json().then((d) => d?.detail).catch(() => null);
