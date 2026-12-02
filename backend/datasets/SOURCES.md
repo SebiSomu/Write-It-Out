@@ -17,7 +17,7 @@ Downloaded 2026-12-02. All values are as published by the original authors. Conv
 
 ## Notes
 
-- **EmoBank:** `emobank.csv` V/A/D values differ from both the writer and reader files. The README does not say how they were derived. For Write It Out, use `emobank_writer.csv`.
+- **EmoBank:** `emobank.csv` V/A/D values are the weighted average of the reader and writer annotations (corpus README: "Use this file by default"); they differ from the writer-only and reader-only files. For Write It Out, use `emobank_writer.csv`.
 - **GoEmotions:** `label_ids` index into `emotions.txt` (27 emotions + neutral). The raw per-rater files (on storage.googleapis.com) were blocked from this workspace.
 - **Lemotif:** each row appears to be one sub-entry (the paper describes 500 entries with up to 3 sub-entries each). Columns: `Answer` (text) plus one column per feeling and topic.
 - **Thinking Trap:** 698 unique thoughts; some have several labels (one row per label). The 18 label strings are kept exactly as published. They include spelling variants that need merging before training, e.g. "Overgeneralizing" / "Overgeneralization" and "Personalizing" / "Personalization".
