@@ -1,0 +1,401 @@
+sentence_id,source,source_row,sentence_idx,text,valence,arousal,emotions,skip,notes
+E001,lemotif,157,0,"My brother and nephew, who I don't see as much anymore, both came over to play basketball at the gym with me.",4,3,joy,,"warm family time; ""don't see as much anymore"" adds slight poignancy"
+E002,real_world_worry,1240,5,Scared of going out and hyper suspicious of everyone I come across outside when I have to walk my dog.,2,4,fear;nervousness,,
+E003,real_world_worry,576,10,"I feel as though the government are down playing the severity of this pandemic, and I think most people would feel more comfortable if they were more honest so that we can prepare ourselves for that.",2,3,disapproval;annoyance,,
+E004,real_world_worry,18,2,"I go to work daily in the NHS seeing patients on wards and in the out patients department, not knowing if my colleagues or myself will get this virus.",2,3,nervousness,,uncertainty about infection
+E005,real_world_worry,538,2,I'm slightly worried about my wage being different every month for the foreseeable future though.,2,3,nervousness,,"""slightly"" keeps it mild"
+E006,real_world_worry,2346,1,Anxious about how dangerous it can be and what the possible outcomes are as well as the worry over the practicalities of going to hospital when you can't be visited.,2,4,nervousness;fear,,
+E007,lemotif,202,3,Just getting out the house felt nice,4,2,joy;relief,,
+E008,real_world_worry,291,3,"i feel alarmed at people not using social distancing rules as being back from uni is the perfect opportunity to see friends, its something i am unable to do.",2,4,fear;disapproval,,"""alarmed"" plus judging others"
+E009,lemotif,980,1,This morning when I was praying I felt a sense of relief.,4,2,relief,,
+E010,real_world_worry,1470,11,"I am glad of my 17 mile commute through pretty countryside, and the requirement (as a 'key' worker) for me to be at work, which has helped support my own mental health, something that has been fragile for many years.",4,2,gratitude,,
+E011,lemotif,573,2,Other than feeling a little sick it was a great day - the kind of day I really really wish I could have more often i.e. I can't wait until I can retire or at least semi-retire.,4,3,joy;desire,,
+E012,lemotif,340,1,It helps to be able to put your greatest fears and problems into a better perspective.,4,2,relief,,
+E013,lemotif,1371,1,"Time to lower the sugar in my diet, and think about how to accomplish the food selection/diet without spending too much money or prep time.",3,2,neutral,,"planning, no clear emotion"
+E014,lemotif,922,1,It was due to a meeting that was to be the bridge to my promotion.,3,2,neutral,,context suggests a lost chance but none is stated
+E015,lemotif,277,0,i spent the evening with my boyfriend and it was nice and relaxing,4,1,joy,,
+E016,lemotif,202,0,I went walking in a state park yesterday with my family.,3,2,neutral,,factual; positive activity but no feeling expressed
+E017,real_world_worry,919,6,The constant media coverage is exhausting.,2,2,annoyance,,exhaustion = low energy
+E018,lemotif,1079,1,I pray to Him every single day to give thanks and pray for the important things in my life.,4,2,gratitude,,
+E019,real_world_worry,973,1,All our clinical staff has been redeployed on to the dementia wards.,3,2,neutral,,
+E020,lemotif,650,0,I feel calm that my helath in good and this is God's will,4,1,relief,,
+E021,real_world_worry,1603,2,"Of course, I do still feel isolated and lonely, but my day-to-day routine hasn't changed much.",2,2,sadness,,"mixed; loneliness outweighs ""routine unchanged"""
+E022,real_world_worry,597,3,I'm concerned for my relationship with my boyfriend.,2,3,nervousness,,
+E023,lemotif,772,1,I love every single member of my family.,5,3,love,,"""every single member"" is affection, not a distortion"
+E024,real_world_worry,1745,2,all the people out of work.,,,,1,"fragment, can't be judged alone"
+E025,lemotif,1025,0,Going on the treadmill made me relieve stress and made me feel relaxed.,4,1,relief,,
+E026,lemotif,339,1,At least this way I feel that I am doing something proactive and constructive about our money worries.,4,3,relief;optimism,,
+E027,real_world_worry,1607,1,"It's been a strange day - I've mostly been calm, have had some spells of happiness yet have also had a period of feeling sad about the current situation.",3,2,sadness;joy,,explicitly mixed
+E028,lemotif,1432,0,Got message from my sons teacher saying he has missed a whole bunch of assignments over the past few days.,2,3,disappointment;nervousness,,"writer's reaction is inferred, not stated"
+E029,real_world_worry,2188,4,Missing my friends and family - video chat isn't the same as real human interaction.,2,2,sadness,,
+E030,lemotif,214,1,Our neighbor was walking Breslin and Breslin started up my driveway when he saw me.,3,3,neutral,,narrative; warm but no feeling stated
+E031,lemotif,158,2,I think we're really great together.,5,3,love,,
+E032,real_world_worry,2372,4,Another anxiety of mine is the children who are vulnerable at home.,2,3,nervousness;caring,,
+E033,real_world_worry,64,1,I am worried that only babies that were already at the end of pregnancy have been born and the affects in early pregnancy are not yet known.,2,3,nervousness,,
+E034,lemotif,169,2,"Didn't want to settle to do school work, wanted to fight with one another.",2,3,annoyance,,kids' behaviour; frustration inferred
+E035,real_world_worry,257,6,I feel sad for people losing loved ones and having to deal with that alone without friends or family around.,2,2,sadness;caring,,
+E036,lemotif,998,0,I managed to write two papers in the same day for two of my classes.,4,3,pride,,
+E037,real_world_worry,1024,2,"I have no other feelings either way about this and anything else I am writing is merely to fill the required characters to allow me to move on to the next part of the questions, which I am finding hard to Do.",2,2,annoyance,,"mostly indifference, mild frustration at the end"
+E038,lemotif,1059,1,There is just something very peaceful and relaxing when you are all snuggled up on a cold night,5,1,joy,,
+E039,lemotif,425,1,I felt like I was making progress.,4,3,pride,,
+E040,lemotif,1098,1,We had a few drinks and a few laughs which provided some much needed relaxation.,4,2,amusement;relief,,
+E041,real_world_worry,817,3,I just want the entire thing to be over and done with so we can go back to living normally.,2,3,desire,,
+E042,real_world_worry,2024,2,I only get out when I go shopping .,3,2,neutral,,"""only"" hints at restriction, kept neutral"
+E043,lemotif,301,1,my days are often boring but god is always there,3,2,relief,,boredom has no label in the list
+E044,real_world_worry,2072,2,"Also i am worried about the economy and personally, my own job security.",2,3,nervousness,,
+E045,real_world_worry,1299,3,"Its annoying seeing so many people out for walks, we have even seen kids going fishing.",2,3,annoyance;disapproval,,
+E046,real_world_worry,1755,1,Then I feel fear for myself and my family and friends.,2,4,fear,,
+E047,lemotif,459,0,Got to spend the evening with my family.,4,2,joy,,
+E048,lemotif,217,1,It makes me feel a lot calmer and relaxed.,4,1,relief,,
+E049,lemotif,724,0,"I didn't sleep well in the night, so I spent a good portion of the afternoon dozing and napping.",3,1,neutral,,"tired; poor sleep, no emotion word; valence set to 3 per neutral rule"
+E050,lemotif,826,0,I used to love to draw but stopped after the kids were born and I didn't have much free time.,2,2,sadness,,loss of something loved
+E051,lemotif,675,1,"The finale was so surprising, so awful in a way, and creepy, but so good!",4,4,surprise;admiration,,"explicitly mixed (awful + good), net positive"
+E052,real_world_worry,557,3,It is massively effect my own and my daughters mental health.,2,3,sadness,,distress about mental health
+E053,lemotif,866,2,I work in a warehouse type setting and let my dog run in the warehouse.,3,2,neutral,,
+E054,lemotif,1458,3,It is frustrating because they continue to play the victim despite the lies told by them and each conversation just goes in circles.,2,4,annoyance;anger,,describes someone else's behaviour; not a distortion by the writer
+E055,lemotif,964,0,Took my wife to dinner last night to celebrate my accomplishments.,4,3,pride;joy,,
+E056,real_world_worry,1921,3,"I think and hope that all of humanity grows from this experience, it is an event that has the opportunity to push us into a new phase of thriving that we weren't in before.",4,3,optimism,,
+E057,real_world_worry,2027,1,"This is because the economy is right now in a bad state, with the interest rates at a all time low and the unemployment rate lower than the level during the great depression, at the moment the economy could be in a worse state than the 2008 recession.",2,3,nervousness,,confused economic claims; labeled by tone only
+E058,real_world_worry,1639,4,"My university accomodation contract has now been cancelled with a refund for the final term, but my possessions are still there and I cannot collect them until the lockdown is over.",3,2,neutral,,refund (good) and stuck possessions (bad) roughly cancel
+E059,lemotif,366,1,"It was the first one I've had to experience, so I was incredibly anxious.",2,4,nervousness;fear,,
+E060,lemotif,1191,0,"In the morning, I went to the gym and attended a Zumba class.",3,3,neutral,,activity only
+E061,lemotif,1270,6,I was happy with the results.,4,3,joy,,
+E062,lemotif,116,2,Some of the best chili I ever had.,5,3,joy,,
+E063,lemotif,1428,0,I watched a few episode on netflix of a series that I was enjoying.,4,2,joy,,
+E064,real_world_worry,1352,0,With the virus it has both become a limiter and has changed the lives of I and many others.,3,2,neutral,,"""it"" has no antecedent; mild negative"
+E065,real_world_worry,1208,3,So I am so happy we are at least getting 80% of the wages.,4,3,joy;relief,,
+E066,lemotif,162,0,its so nice to feel that everything i worked for was worth it,5,2,pride;joy,,
+E067,real_world_worry,2196,5,To protect the population and the NHS.,,,,1,"fragment, can't be judged alone"
+E068,real_world_worry,1774,4,"when i graduate i hope to work in the NHS and from what i know already, working in healthcare is already so difficult, let along at this really hard time.",3,3,optimism;nervousness,,hope and worry together
+E069,lemotif,1050,0,At seventy one I am free of any major illnesses and medications.,4,2,gratitude,,
+E070,real_world_worry,799,4,However I am hopeful that my family and I will all get through this healthy.,4,3,optimism,,
+E071,real_world_worry,1063,1,"I have had the virus myself and am now feeling much better so am more concerned about others than my own health, as I felt dreadful during it and can only imagine how it might effect those in poor health.",3,3,relief;caring,,"recovered, now worried for others"
+E072,real_world_worry,818,14,"Excitement, Fear, Praying that everything will go well and my both girls will be back home with me at the end of this month.",3,4,excitement;fear,,explicitly mixed
+E073,lemotif,1341,0,I spent more time with my kid.,3,2,neutral,,"probably positive in context, no feeling stated"
+E074,real_world_worry,2407,1,"Previously, I was extremely concerned and I couldn't see an end to it.",2,3,nervousness,,past tense; implies things have improved
+E075,lemotif,1463,2,"We took a long walk, smelled the trees, enjoyed the beauty and I absolutely love watching my precious dog running and enjoying nature.",5,2,joy;love,,
+E076,lemotif,1316,1,I was thinking about how that would be greater than just about anything else.,4,3,desire,,"referent missing; tone positive, low confidence"
+E077,real_world_worry,1194,3,The scale of the pandemic and the numbers of people are scary,2,4,fear,,
+E078,lemotif,1238,1,It was fun to hangout and encourage one another,4,3,joy,,
+E079,lemotif,774,2,I felt proud of myself for having a good workout.,4,3,pride,,
+E080,real_world_worry,199,0,I’m really stressed and anxious because we don’t know when this will end.,2,4,nervousness;fear,,
+E081,real_world_worry,813,0,"Awful situation, I feel annoyed with the Chinese government who suppressed a Doctor in Wuhan who was attempted to warn people of the situation.",2,4,annoyance;disapproval,,
+E082,real_world_worry,617,1,"I also feel anxious about going outside, I do not go to the shops and would rather exercise at home rather than go out for a walk.",2,3,nervousness,,
+E083,lemotif,1418,1,"I felt energized, stress free and ready for the day ahead.",5,4,joy;optimism,,"""energized"" = higher arousal"
+E084,real_world_worry,38,8,My main question is - how to help others in this situation?,3,3,caring,,"a question, not a feeling; concern for others"
+E085,lemotif,786,3,I felt nostalgic because we were talking about this resturant that is in our hometown.,4,2,joy,,nostalgia has no label; chose joy
+E086,real_world_worry,1599,9,I have no knowledge of the state of affairs.,3,2,neutral,,
+E087,real_world_worry,1575,3,I know my immune system has my back and I know that the day that it doesn't that is my time to transition from this physical state and I look forward to that.,4,1,optimism;relief,,"calm spiritual acceptance in a pandemic context; read as serene, not distressed"
+E088,real_world_worry,62,0,to be honest i cant really identify what i feel right now.,3,2,confusion,,
+E089,real_world_worry,2266,2,I am also fearful for what will happen to my country the UK especially as our Prime Minister is now unwell.,2,4,fear;nervousness,,
+E090,lemotif,623,1,I wasn't feeling well because I've been sick so it was hard to concentrate.,2,2,sadness,,physically unwell; closest label
+E091,real_world_worry,859,4,It frighten me that there are people younger than me who are in hospitals on ventilators or worse still dying when they were fit and healthy before they caught the virus.,2,4,fear;sadness,,
+E092,real_world_worry,2001,2,They predict that our area will peak in maybe 2 weeks.,3,2,neutral,,
+E093,lemotif,269,0,"I spent time with my wife and kids, eating and talking with each other while finding out about each other's day.",4,2,joy,,shared warmth described
+E094,real_world_worry,69,7,I struggle to keep my daughter who is nearly 4 entertained all day and try to take her for a walk in the fresh air every day.,3,3,caring,,strain and care together; low confidence
+E095,lemotif,1315,0,I am almost done with a certification program to teach English as a second language.,4,3,pride,,
+E096,real_world_worry,1275,1,Firstly the people directly infected with the illness and those who have died and their family.,,,,1,"fragment, can't be judged alone"
+E097,real_world_worry,2464,3,I think that government really needs to step up and take action as there is not enough care being provided for the elderly and homeless.,2,3,disapproval;caring,,"opinion about government, not a ""should"" distortion"
+E098,real_world_worry,1598,6,"I have more feelings of concerns for others close to me who do fall under the risk categories, such as grant parents.",2,3,caring;nervousness,,
+E099,real_world_worry,1504,6,I think Donald Trump is putting millions of people at risk.,2,3,disapproval,,
+E100,real_world_worry,1576,0,I am feeling very angry at the situation as people don’t realise how bad it can be and still have the thought that this is all fake!!!,1,5,anger;annoyance,,"generalizing about ""people"" but it is opinion"
+E101,real_world_worry,608,0,At this very moment I’m just tremendously worried about the lasting effects of coronavirus.,2,4,nervousness;fear,,
+E102,real_world_worry,2098,0,I feel that we are in a very delicate situation right now.,2,3,nervousness,,
+E103,lemotif,598,1,Unfortunately I don't exactly love my job.,2,2,disappointment,,
+E104,real_world_worry,2171,3,"Besides this I am bored beyond belief, I am unsure of when things will return to normal.",2,2,annoyance,,boredom has no label; annoyance is the closest
+E105,lemotif,1324,1,What was notable about exercising yesterday was hitting a new personal record on my bench press at 225lbs.,4,4,pride,,affect implied by the achievement
+E106,lemotif,276,2,"It brought me peace, joy and satisfaction.",5,2,joy;relief,,
+E107,real_world_worry,500,0,"I feel sad that so many people are dying with this virus, and all the health professionals struggling to keep as many people alive as they can.",2,2,sadness;caring,,
+E108,real_world_worry,910,5,I resent those who can work safely from home full time and choose to go out more than necessary.,2,4,anger;disapproval,,"""resent"" = stronger than annoyance"
+E109,real_world_worry,2433,0,"I feel disappointed in my countries response, more should of been done sooner similar to the South Korea response, and more support for workers should have been given rather than having to rely on companies being sensible.",2,3,disappointment;disapproval,,"""should"" here is policy opinion, not a distortion"
+E110,lemotif,462,0,GOD is the core of my being and existence.,4,3,love,,devotion
+E111,lemotif,365,0,I had not seen my brother for almost 5 years although we talk on Facebook daily.,3,2,neutral,,separation vs daily contact roughly cancel
+E112,lemotif,374,0,I had a very good sleep last night not as usual,4,1,relief,,
+E113,real_world_worry,1552,8,"Even now when we're under a lockdown, when I go grocery shopping I see many people don't follow the regulations the government issued.",2,3,annoyance;disapproval,,
+E114,real_world_worry,547,6,I will remain positive for the future and hopeful we all get through it.,4,3,optimism,,
+E115,lemotif,857,0,I took the day off to get my tooth extracted.,3,2,neutral,,
+E116,lemotif,62,2,It always makes my day when we have pizza!,5,4,joy;excitement,,"""always"" is hyperbole, not a distortion"
+E117,lemotif,444,1,He has been diagnosed with autism and adhd but he is very high functioning and near genius level intelligence.,4,2,admiration,,about another person; pride implied
+E118,real_world_worry,2139,0,Currently I feel on edge as everything is very much unknown.,2,4,nervousness,,
+E119,real_world_worry,2290,5,The uncertainty of the situation makes me feel very uncomfortable.,2,3,nervousness,,
+E120,real_world_worry,1316,3,We are had to need the NHS to believe that the money we are taxed for it is good value.,,,,1,"garbled, meaning unclear"
+E121,real_world_worry,760,4,It's hard to adjust to this new life of barely being able to go out.,2,2,sadness,,
+E122,real_world_worry,2230,1,At times I'm frustrated since the weather is just becoming beautiful and it's wasted indoors.,2,3,annoyance;disappointment,,
+E123,lemotif,637,1,She supports me and brings me happiness and is a refuge from the troubles of the world.,5,2,love;gratitude,,
+E124,lemotif,1155,1,It was fun to just forget about the stresses of the day even for a little bit.,4,3,amusement;relief,,
+E125,real_world_worry,1013,1,"Regardless of these factors, overall I am relatively calm as the lockdown has barely had an effect on my living situation and daily activities.",4,1,relief,,
+E126,real_world_worry,987,5,"There is talk of us being paid and working as if we are qualified to help on the front line which, to be honest, scares me.",2,4,fear;nervousness,,
+E127,real_world_worry,1028,4,"I am also tired of being scared every time I go out - which is hardly ever, as I am asthmatic and have had pnuemonia three times so am vulnerable to the virus.",2,3,fear,,
+E128,lemotif,1360,1,It was so good having them eat with us.,4,3,joy,,
+E129,real_world_worry,1724,4,Even though we Are told it is mainly the elderly it is fatal there has still been a large number of cases of deaths amongst the younger population.,2,3,fear;nervousness,,
+E130,lemotif,1102,0,My son and I tried out the new Greek Restaurant for dinner.,3,2,neutral,,
+E131,real_world_worry,857,1,Being inside is very mentally draining and I am not motivated to do anything.,2,1,sadness,,"""draining"" = low energy"
+E132,lemotif,1379,0,The lights kinda disturbed us when they fell and our dog being scared.,2,3,surprise;fear,,
+E133,real_world_worry,400,0,I feel relatively relaxed in my current situation but anxious about how this is going to affect the Uk.,3,3,relief;nervousness,,mixed
+E134,lemotif,974,2,It took up the bulk of my time and mental energy.,3,2,neutral,,burden implied; referent missing
+E135,real_world_worry,2174,2,"However, I also feel relaxed and I now have more time to complete uni work.",4,2,relief,,
+E136,real_world_worry,2227,2,"By following the behavioural guidelines issued by the government and health agencies, I am doing all that I can to remain as safe as I can be, there isn't anything else that I can do as far as I am aware.",3,2,approval,,resigned acceptance
+E137,real_world_worry,1531,1,I’m also a key worker and it’s a very stressful situation and frustrating when people don’t listen to the government and are still going out and seeing friends or going to look around shops because they are bored.,2,4,annoyance;nervousness,,
+E138,real_world_worry,2487,0,I feel angry at people who are not following the Government advice - I have seen larger groups of people every day and l have seen many instances of people not following social distancing guidelines.,2,4,anger;annoyance,,
+E139,real_world_worry,2224,2,I am happy that they are sorting out the test kits and that their soon will be a test kit out for people to see if their is a way of curing or seeing if you have had the virus which will be beneficially to a lot of people,4,3,joy;optimism,,
+E140,lemotif,1244,0,all day i try to make a quote of exercise i think its the best form to get very healthy,4,3,approval,,"garbled wording, low confidence"
+E141,real_world_worry,2485,1,"I suffer from anxiety in general life anyway so this is an especially horrible situation for me. I hate being stuck in, it is really affecting my mental health.",1,4,sadness;nervousness,,two sentences merged by the splitter
+E142,real_world_worry,2097,1,Not least because of the deaths and illness occurring.,2,2,sadness,,clause depends on a missing sentence; low confidence
+E143,lemotif,182,4,Too strange of a combination for me.,,,,1,"""combination"" has no referent"
+E144,real_world_worry,791,1,"Countries with good healthcare systems struggling to contain a virus isn't a reassuring sign because once the virus gets a foothold in poorer countries and countries with a lower quality of healthcare, it can spread and kill like wildfire.",2,4,fear;nervousness,,"borderline catastrophizing but argued, kept none"
+E145,lemotif,758,0,I tried a new chili recipe for my crock pot.,3,2,neutral,,
+E146,real_world_worry,1844,1,I am very thankful to all frontline workers.,4,2,gratitude,,
+E147,lemotif,1269,0,I managed to finish my work relatively early for the day.,4,2,relief,,
+E148,real_world_worry,2410,9,So many thoughts as to what life will be like after this all ends.,3,3,curiosity,,
+E149,real_world_worry,1566,5,"All through this though, I try to reassure those who are older and more vulnerable than I am.",4,2,caring,,
+E150,real_world_worry,1629,4,"The situation in supermarkets is somewhat better than in recent weeks, however deliveries are very scarce and understandably for vulnerable people only.",3,2,neutral,,
+E151,real_world_worry,903,0,"I feel trapped, lonely and unmotivated.",1,2,sadness,,"""trapped"" is about confinement"
+E152,lemotif,194,0,I worked for twelve hours yesterday.,3,2,neutral,,tiring but no feeling stated
+E153,real_world_worry,2038,4,"I'm worried for people's health, that their relatives might die, their financial situations, and I worry for my mum.",2,4,nervousness;caring,,several worries stacked
+E154,lemotif,610,1,It felt so great and it really helped my seasonal depression go away from a bit.,4,3,joy;relief,,"partial relief (""a bit"")"
+E155,lemotif,377,0,I had a nice dinner with my wife yesterday.,4,2,joy,,
+E156,lemotif,104,2,I was planning to wake up to watch something but I fell back asleep.,3,1,neutral,,mild letdown at most
+E157,real_world_worry,2062,0,The strongest feeling I have about the Corona situation is acceptance.,3,1,approval,,calm acceptance
+E158,lemotif,512,0,Yesterday I spent two hours working out at our clubhouse gym.,3,3,neutral,,
+E159,lemotif,1443,2,It was so good to talk and relax.,4,2,joy,,
+E160,lemotif,356,1,I had been craving it for so long.,4,3,desire,,unclear whether the wish was fulfilled
+E161,lemotif,391,0,"I got to work out, it was hard, but satisfying.",4,3,pride,,
+E162,real_world_worry,1718,1,Never have we had to go through something like this and it is scary thinking about how this will end and when.,2,4,fear;nervousness,,
+E163,lemotif,864,0,I had a very nice conversation with my sister yesterday about my nephew's 18th birthday.,4,2,joy,,
+E164,lemotif,264,0,I travelled to Florida to start a vacation with the wife.,4,3,joy,,vacation word carries the positivity
+E165,real_world_worry,445,8,"I also worry about my family and friends who are all quite a long way away from me, and there is a sense of powerlessness that I feel sometimes.",2,3,nervousness;sadness,,"powerlessness is a feeling, not a distortion"
+E166,lemotif,351,0,I had to rely on my faith in God to help get me through feelings I've had concerning a recent breakup.,2,2,sadness,,faith as coping
+E167,lemotif,395,0,"i got to spend the day with my wife, it was very refreshing to enjoy each others company.",5,2,joy;love,,
+E168,lemotif,816,1,"I had a meeting with my supervisor and another supervisor and coworker to try to distribute the work, but all-in-all nothing happened.",2,2,disappointment,,
+E169,lemotif,321,1,She is the Joy of my life.,5,3,love,,
+E170,real_world_worry,1093,3,very difficult time for me and my immediate family.,2,3,sadness,,"no verb, but judgeable"
+E171,lemotif,1030,1,She wanted pizza so I got her a deep dish pizza.,3,2,neutral,,"caring act, no feeling stated"
+E172,lemotif,1160,0,I caught up with a good friend for lunch that I had not seen in awhile.,4,2,joy,,
+E173,real_world_worry,1530,3,I have been able to find the most positive parts of isolation and have used it to take some much needed relaxation - by spending time with my family and making the most of my daily exercise.,4,2,optimism;relief,,
+E174,real_world_worry,2313,0,"It worries me a lot, because my husband is a High Risk individual and I'm scared he will get sick and die.",1,4,fear;nervousness,,"fear of loss is proportionate to stated risk, kept none"
+E175,lemotif,222,0,I watched a movie yesterday that was so touching and enlightening.,4,3,admiration;joy,,
+E176,lemotif,950,1,It was so fun and we had a good time,4,3,joy,,
+E177,lemotif,466,0,Glen stopped by last night so we could go over the state elections from Tuesday.,3,2,neutral,,
+E178,lemotif,1415,1,My body doesn't hurt in the mornings anymore.,4,1,relief,,
+E179,real_world_worry,886,0,"I think it's a terrible situation we're in, especially for all the key workers who still have to work, makes me feel anxious.",2,3,nervousness;caring,,
+E180,lemotif,108,4,"When I was through, it looked and felt like a good accomplishment.",4,3,pride,,
+E181,lemotif,552,0,I love my family more than anything else in this world.,5,3,love,,
+E182,lemotif,435,2,At the end of the work day I felt like I had accomplished a lot.,4,2,pride,,
+E183,lemotif,1394,2,Even when I don't feel like it.,,,,1,"fragment, can't be judged alone"
+E184,real_world_worry,1900,5,The UK government needs to provide more help to those who are experiencing financial difficulities.,2,3,disapproval;caring,,"opinion, not a distortion"
+E185,lemotif,1399,0,after my walk and breakfast followed a good day at work which makes me happy to work and see my friends.,4,3,joy,,
+E186,lemotif,196,2,Frustration also grew because what happened was we had a deadline to meet and it seemed impossible at the time.,2,4,annoyance;nervousness,,"""seemed impossible at the time"" is hedged, so not catastrophizing"
+E187,lemotif,126,2,Right now walking and house training her is the most important part of my day!,4,3,caring,,
+E188,real_world_worry,1671,0,"While I can appreciate the anxiety others are experiencing, I don't feel overly worried.",3,2,caring,,"calm, acknowledges others' anxiety"
+E189,real_world_worry,2404,0,"Absolutely terrified, felt like I had coronavirus but was never tested for it.",1,5,fear,,
+E190,lemotif,1100,1,I was surprised due to all of the interruptions and such but it is all completed.,4,3,surprise;relief,,
+E191,real_world_worry,1954,3,Yet at the same time it is quite serene and theres a lot of time to reflect.,4,1,relief,,serene
+E192,real_world_worry,1731,3,"I am an introvert and I find the amount of social check-ins that are suddenly expected to be very overwhelming, time-comsuming and exhausting!",2,3,annoyance,,"overwhelm is high arousal, exhaustion low; mid value chosen"
+E193,lemotif,221,0,I watched a really good movies on my VCR.,4,2,joy,,
+E194,lemotif,253,1,This is a sort of work project because I work directly below the area I worked on (My home office),3,2,neutral,,
+E195,real_world_worry,598,2,"I miss seeing my parents and in laws, but I don’t want to pass anything on to them.",2,2,sadness;caring,,
+E196,lemotif,1097,0,For dinner my wife and I decided to make pasta.,3,2,neutral,,
+E197,real_world_worry,40,0,I feel confused by all of the online news surrounding the situation and fearful about finances if the situation worsens.,2,3,confusion;fear,,
+E198,lemotif,750,1,"We talked about our future, our plans for a family, and other things.",4,2,optimism,,positivity inferred from content
+E199,lemotif,48,1,There was a mountain of work so I was somewhat frustrated that many things had to be disregarded in my personal life to finish work.,2,3,annoyance,,
+E200,real_world_worry,116,6,"I am frightened that if I go out, I am putting my child at risk.",2,4,fear;nervousness,,"responsibility worry is realistic, kept none"
+E201,real_world_worry,930,1,But still anxious about everything concerning it.,2,3,nervousness,,"""everything"" is scoped to ""it"", so not overgeneralization"
+E202,lemotif,59,2,We dont know how we are going to squeeze in Choir rehearsals with her ballet rehearsals but we will figure it out.,3,3,nervousness;optimism,,
+E203,lemotif,755,0,I ran a few miles in Florida.,3,3,neutral,,
+E204,lemotif,579,3,However my dreams were not that great and left me waking with a feeling of anger as I cleared my head and realized that it had only been a dream.,2,4,anger;disappointment,,anger at waking from a good dream
+E205,real_world_worry,1937,0,"At the moment I feel confused and worried by the situation, on one hand it is very worrying and the fear of the situation is great.",2,4,confusion;fear,,
+E206,real_world_worry,2439,3,"Being stuck inside, in less than stellar conditions, feels like it's choking me.",1,3,sadness;nervousness,,"""choking me"" is a strong metaphor"
+E207,real_world_worry,2184,10,It’s many ups and downs but right now my fear is very high and my thoughts are racing.,2,5,fear;nervousness,,"""thoughts racing"" = very high arousal"
+E208,lemotif,652,1,I love being able to just release stress and get an early morning jog in.,5,3,joy,,
+E209,real_world_worry,1000,3,Currently I feel anxious about getting this virus as I am a keyworker and have no choice to go out to work.,2,4,nervousness;fear,,anxious + no choice: A4
+E210,lemotif,1130,0,My relationship with God is as strong as ever as I have counted on Him to get me out of tough times.,4,2,gratitude,,faith/trust
+E211,real_world_worry,1300,2,I feel things will not be the same again.it's left so many families devastated.,1,3,sadness;grief,,"prediction is hedged by ""I feel"""
+E212,lemotif,1430,1,This is one of the most important things I've done for myself in years.,4,3,pride,,
+E213,real_world_worry,760,3,Seeing the death toll everyday is scary and reading how it hasn't even reached the peak yet is terrifying.,1,5,fear,,
+E214,lemotif,1327,3,It was a good way to end a long day.,4,2,relief,,
+E215,real_world_worry,666,2,A father who is a delivery driver and out and about in it.,,,,1,"fragment, can't be judged alone"
+E216,real_world_worry,1684,5,"I hope it doesn't all go back to normal, let's have a new normal with some things at least being different.",4,3,optimism;desire,,
+E217,real_world_worry,110,6,"I feel helpless as I don't live near family who are in need and so the burden has landed with other members of the family who are now exhausted, anxious and worried.",2,3,sadness;caring,,
+E218,lemotif,733,1,It was easy and good and the kids enjoyed it.This was satisfying and I was content.,4,2,joy,,two sentences merged
+E219,lemotif,1069,2,"They are having a rough time at work recently and they were also frustrated and hungry and contentious, so it didn't make for a good mix.",2,3,annoyance,,
+E220,lemotif,59,1,Dad and I are so happy and proud of her.,5,3,pride;joy,,
+E221,lemotif,149,0,My day was rough yesterday work was hard and dealing with family after work was hard.,2,2,sadness,,weariness
+E222,real_world_worry,163,2,I am Sad to see all the news of the affect it is having on everyone and scared that we will in some way be affected in even more ways than we've been so far.,2,3,sadness;fear,,
+E223,real_world_worry,1315,2,Im also anxious about what the future holds for not only me but the country in general as i fear its going to be a long time until things are ok again.,2,3,nervousness;fear,,
+E224,real_world_worry,2157,1,"I have reported it to the police, the council and the press but I haven't received a response as yet.",3,2,neutral,,referent missing; mild frustration implied
+E225,lemotif,1181,1,I built a house and made a happy family and lost myself in the simple tasks in the game.,4,2,joy,,about a video game
+E226,real_world_worry,1498,2,Absolutely fed up of being at home with nothing to do and not being able to see anyone.,2,3,annoyance;sadness,,
+E227,lemotif,82,1,Unfortunately I felt like absolute crap as the result of having caught something most likely the flu so I did not feel great at all in fact I felt like total crap.,1,1,sadness,,"physical illness, not an emotion; closest label"
+E228,real_world_worry,2197,2,I am a key worker and I worry that I am having to change my life to ensure that I don’t spread it to other people.,2,3,nervousness;caring,,
+E229,lemotif,1167,0,For God allow me to live another on this earth with my love one I am glad and feel blessed.,5,2,gratitude,,
+E230,real_world_worry,1154,3,Individual fear and selfishness will wipe out any meaningful change that would benefit society as a whole.,2,3,disapproval;disappointment,,"absolutist prediction (""any""), borderline; kept none"
+E231,lemotif,1224,1,It was a surprise but a good one.,4,3,surprise;joy,,
+E232,lemotif,193,1,We read books and watched a lot of Paw Patrol.,3,2,neutral,,
+E233,real_world_worry,476,0,"I am very sad for the families who have lost loved ones, but it has been amazing how the situation has brought out the best in people.",3,3,admiration;sadness,,explicitly mixed
+E234,real_world_worry,550,5,Scared that my partner is more likely to catch it because he is BAME.,2,4,fear,,labeled the fear only
+E235,lemotif,484,1,We worked together as a team to tape and start cutting in.,3,3,neutral,,teamwork is mildly positive
+E236,lemotif,745,0,"I got about 15,000 steps in yesterday after two days of sitting in conference rooms.",4,3,pride,,low confidence
+E237,lemotif,1002,1,My family was very happy with it,4,3,joy,,
+E238,lemotif,216,0,"I went for a run last night, it was kind of scary because it's now dark when I get home from work.",2,3,fear,,mild
+E239,lemotif,1331,2,"But he was there with her and we got to talk about her operation, which went well.",4,2,relief,,
+E240,real_world_worry,1944,2,"However, I am worried about what will happen in the coming months regarding my families health.",2,3,nervousness,,
+E241,lemotif,364,2,So I have been very pleased with this work and yesterday paid off.,4,3,pride,,
+E242,real_world_worry,75,1,I am extremely worried about my sons and grandchildren who don't live in the same household as me.,2,4,nervousness;caring,,
+E243,real_world_worry,2333,3,How will they come out of this?,2,3,nervousness,,referent missing
+E244,lemotif,579,0,The second most important thing that happened yesterday was that I was able to catch up on much needed sleep that I had missed out on earlier in the week.,4,1,relief,,
+E245,real_world_worry,2239,1,"I worry about becoming infected, or my family and friends being infected, especially those who are older.",2,3,nervousness,,
+E246,real_world_worry,1919,1,I understand the potential consequences and concerns but other than financially I don't feel at much risk.,3,2,neutral,,"""other than financially"" leaves some concern"
+E247,real_world_worry,1034,0,I am anxious because i think the plateau we are in is going to lead to a false finish.,2,3,nervousness,,"prediction is hedged by ""I think"""
+E248,lemotif,109,1,It makes me useful providing a platform for me to offer my services.,4,3,pride,,
+E249,real_world_worry,943,4,i think my country should be on total lockdown for longer for quanartine situation to be effective.,3,3,disapproval,,policy opinion
+E250,real_world_worry,1781,15,Or will this wretched virus keep on getting stronger.,2,4,fear;annoyance,,fragment-like but judgeable
+E251,lemotif,626,0,my health could be much worse considering the circumstances and i like that i am in good health and that is very important to me each and every day i wake up in the morning,4,2,gratitude;relief,,
+E252,lemotif,336,0,I have been sleeping a lot lately.,3,1,neutral,,
+E253,real_world_worry,1592,1,The structure of my day has differed a lot and I don't feel like I am accomplishing anything.,2,2,sadness;disappointment,,
+E254,lemotif,1158,1,It was wonderful to taste the good flavors.,5,3,joy,,
+E255,real_world_worry,880,0,"Very worried for myself and my family, some of my family have health issue and i am concerned for them.",2,3,nervousness;caring,,
+E256,lemotif,88,2,I felt happy and hopeful that this time everything would work out for the best.,4,3,joy;optimism,,
+E257,real_world_worry,1427,6,It's probably the only time I haven't worried about us both being unemployed,4,2,relief,,
+E258,lemotif,1009,2,"I wasn't too excited about the projects I was working on, but I was able to make progress on them.",3,2,neutral;approval,,
+E259,real_world_worry,1475,4,I fear what will happen and cannot see an end to this but hope that a few as people as possible will die.,1,4,fear;sadness;optimism,,
+E260,real_world_worry,7,2,However I am concerned for those families who do not have an income or the support they need.,2,3,caring;sadness,,
+E261,real_world_worry,2165,1,When will this end seems like anyone who goes into hospital Doesn't seem to make it.,2,4,fear;confusion,,"""anyone who goes into hospital"" is sweeping; softened by ""seems like"""
+E262,lemotif,1330,0,"I ate waaaaay too much for breakfast and lunch (and dinner), so I always feel full but have had really good food.",3,2,joy;remorse,,"low confidence, playful tone"
+E263,lemotif,1248,2,I warmed up by playing some basketball then ran a couple of miles and then did sprints.,3,4,neutral,,
+E264,real_world_worry,2062,1,I am helpless to do anything about it so must make the best of the situation by staying inside and trying to do productive activities.,2,2,sadness;optimism,,
+E265,lemotif,22,1,I'm really trying to lose weight so working out is becoming the most important part of my day.,3,3,desire;optimism,,
+E266,real_world_worry,2312,3,I am somewhat anxious but happy.,3,3,nervousness;joy,,explicitly mixed
+E267,lemotif,1208,1,So much without a break that i pretty much crashed when my head hit the pillow.,3,1,neutral,,"exhaustion, not an emotion label"
+E268,lemotif,363,1,"One was excellent and is doing really well and my oldest, is doing well academically but is struggling in the classroom and socially.",3,3,pride;caring,,mixed
+E269,lemotif,1314,2,We're lucky that we're a family that can laugh at almost anything.,5,3,amusement;gratitude,,
+E270,real_world_worry,1015,4,"But, I am quite enjoying the time at home with my family.",4,2,joy,,
+E271,real_world_worry,1088,4,I worry about what will happen when lockdown ends and we're expected to return to semi normal and what that will look like.,2,3,nervousness,,
+E272,real_world_worry,1919,5,Am more concerned for my family members but even then not severely.,3,2,caring;nervousness,,
+E273,real_world_worry,1294,3,"I am stressed as I have been juggling looking after my daughter, my 2 school aged children who are at home and my toddler.",2,4,nervousness,,stress
+E274,real_world_worry,302,6,How can we get back to normal life without a vaccine?,2,3,confusion;nervousness,,
+E275,real_world_worry,2048,0,I at first wasn't all too worried.,3,2,neutral,,"""at first"" implies later change"
+E276,real_world_worry,1485,7,Maybe we shouldn't move house after all...,2,2,nervousness;disappointment,,low confidence
+E277,real_world_worry,599,7,It is making me feel awful and I am on high alert that I don't catch it to and become unable to care for him.,1,4,fear;nervousness,,
+E278,real_world_worry,933,2,"I miss my partner, who lives in a different city, since we can't travel to see each other at the moment.",2,2,sadness;love,,
+E279,real_world_worry,1561,3,I also feel that the media is quite harsh on china even tho they are doing better than the countries like Italy and USA.,2,3,annoyance;disapproval,,
+E280,lemotif,943,1,I am challenged by my job everyday.,3,3,neutral,,ambiguous whether challenge is good or bad
+E281,lemotif,174,0,"It was a day like any other, I went to work very early, I left very tired, but in the afternoon I felt a little nostalgic for my family, my parents and brothers live far away, lately we have not had the best of relationships and that puts me Nostalgic and sad.",2,2,sadness;love,,nostalgia
+E282,lemotif,194,1,"It was long and kind of boring, but I felt satisfied when it was over.",4,2,relief;approval,,
+E283,real_world_worry,566,4,My anxiety is very high and my depression is getting worse as I can't get out and going out was my safe place but now I can't as I might get infected.,1,4,nervousness;fear;sadness,,
+E284,real_world_worry,390,4,I feel sorry for anyone who dies and their families.,2,2,sadness;caring,,
+E285,lemotif,708,1,I felt really calm and happy after i ate it and before that i was excited and happy.,5,2,joy;excitement,,
+E286,real_world_worry,1367,1,"Thinking about how we going to cope financially, anxious about if we be able to go on a holiday this year.",2,3,nervousness,,
+E287,real_world_worry,2151,2,"I believe that political dogma, incompetence and ineptitude has lead to many unnecessary deaths.",2,4,anger;disapproval,,
+E288,lemotif,433,0,I decided to stay indoors as it was cold and snowing yesterday.,3,2,neutral,,
+E289,lemotif,1261,4,Just that little bit of sleep got me going for the rest of the day.,4,3,joy,,
+E290,lemotif,507,0,My mom had her biopsy to test if she has cancer.,2,3,nervousness;fear,,factual but clearly worrying
+E291,lemotif,229,1,I had been looking forward to it all day.,4,3,excitement,,
+E292,lemotif,388,0,I had a good time with my kids after school.,4,3,joy,,
+E293,real_world_worry,323,0,"I feel very on edge about the whole situation, the uncertainty of not knowing when life will return to normal.",2,4,nervousness;confusion,,
+E294,real_world_worry,1797,5,I’m concerned that if any of us get the Corona virus it’s missed as being severe enough to go to hospital and we die at home in pain.,1,4,fear;nervousness,,"catastrophic imagery but framed as concern, kept none"
+E295,real_world_worry,2069,3,I wish it would go away and things would get back to normal.,2,3,desire;sadness,,
+E296,real_world_worry,990,4,My job seems stable for now but I’m nervous if this goes on for longer there could be redundancies.,3,3,nervousness,,
+E297,lemotif,977,1,"Music;blues, cooking with a friend and enjoying our preperations was fulfilling ;)",4,3,joy,,
+E298,lemotif,157,1,My car has been down for a few weeks so I've been stuck in the house a lot lately.,2,2,annoyance;sadness,,
+E299,lemotif,829,1,"I picked up both healthy food to help restore me and pleasure foods that I would really enjoy, like a gelato that I've always wanted to try.",4,3,joy;desire,,
+E300,real_world_worry,1171,0,I am angry how the British public have dealt with the situation.,2,4,anger;disapproval,,
+E301,lemotif,563,1,"It was a beautiful fall day, a great time to walk and look at the foliage.",5,2,joy;admiration,,
+E302,real_world_worry,961,0,It is a fearful time especially being on a lockdown and not knowing what the next week or two will bring.,1,4,fear;nervousness,,
+E303,lemotif,111,0,My work is salient on most days.,,,,1,"""salient"" misused, meaning unclear"
+E304,real_world_worry,2268,2,By using Facetime and phone calls and texts I have been able to happily exist and work without any anxiety.,4,2,relief;joy,,
+E305,real_world_worry,1250,3,I miss seeing friends and going shopping whenever i want but i'm enjoying spending time with my family right now and i know everything will be okay again soon.,4,2,joy;optimism,,mixed (misses friends) but net positive
+E306,lemotif,1411,1,It was a beautiful day and the air was clean.,5,2,joy,,
+E307,lemotif,898,1,I try to eat healthy every day.,3,2,neutral,,
+E308,real_world_worry,1724,2,He is within the estates department between two hospitals and has had a massive amount of pressure recent weeks planning for the resources for people which has left him very run down and tired.,2,2,caring;sadness,,about another person
+E309,real_world_worry,823,4,"The lack of clarity relating to the virus and how it will affect personal lives, economy and other spheres of life causes a lot of discomfort.",2,3,nervousness;confusion,,
+E310,lemotif,161,2,It's the greatest thing ever when we just get to all sit down and eat dinner together.,5,3,joy;love,,"""greatest thing ever"" is hyperbole, not a distortion"
+E311,lemotif,1319,0,I spent quite a while chatting with my boyfriend over the phone last night.,4,2,joy,,
+E312,real_world_worry,2221,4,I am having vivid dreams and wake repeatedly in the night.,3,3,neutral,,"sleep disturbance, no emotion word"
+E313,real_world_worry,276,3,"I'm trying to give myself things to do, but the biggest problems for me are the lack of motivation and boredom.",2,2,sadness;annoyance,,boredom
+E314,lemotif,603,2,I was pretty happy as I took a nighttime pill and just went to bed.,4,2,joy;relief,,
+E315,real_world_worry,2489,3,"It will be interesting to see how all of this social distancing influences behaviour once it is all over, and how easy it will be to return to normal.",3,2,curiosity,,
+E316,real_world_worry,2417,0,I am concerned for older members of my family as they could be seriously ill if they were to catch this.,2,3,caring;nervousness,,
+E317,lemotif,1407,1,I ate the pizza and then later I ate a banana with peanut butter.,3,2,neutral,,
+E318,lemotif,820,1,Just the usual struggle of finding things to do between projects and assignments.,2,2,annoyance,,
+E319,real_world_worry,1039,1,I have absolutely nothing to do.,2,2,annoyance;sadness,,"boredom; hyperbole, not a distortion"
+E320,real_world_worry,835,0,We live rurally so contamination isn't as big an issue as others.,3,2,neutral,,mild relief implied
+E321,lemotif,1436,0,I went swimming for about two hours in a local pool.,3,3,neutral,,factual activity rule
+E322,lemotif,26,0,Yesterday I went to exercise at the gym.,3,3,neutral,,factual activity rule
+E323,real_world_worry,1609,8,Don't really have anything else to say as I can't think of any other feelings I am currently having in relation to the corona situation.,3,1,neutral,,
+E324,lemotif,856,0,"We were able to get our dog, Connor, to the vet for what turned out to be an ear infection and for a nail trim and heartworm test.",4,2,relief,,
+E325,lemotif,829,0,"I haven't ate very well lately, but I made up for that yesterday.",3,2,neutral,,
+E326,lemotif,1352,1,I decided to buy some snack foods I hadn't eaten in a long time but have been favorites since childhood such as pretzels and peanut butter crackers.,4,2,joy,,
+E327,real_world_worry,258,6,The mental health of our children/adults?,,,,1,"fragment/question, can't be judged alone"
+E328,lemotif,1181,0,I spent the rest of the evening playing Sims 4 because I just bought an expansion.,4,3,joy,,
+E329,real_world_worry,213,2,There have been too many people taking advantage of perceived loopholes to allow them to do as they wish.,2,3,anger;disapproval,,
+E330,lemotif,1154,0,I was proud becasue I was getting all my work done and finding things to finish and completes,4,3,pride,,
+E331,real_world_worry,208,0,"I am very sad about whats happening in the world, all the people dying and suffering and not enough help to save them.",1,2,sadness;caring,,
+E332,lemotif,1142,2,I wished there had been something I could do to make her feel wonderful but all I could do was help her and take care of her the best I could.,2,2,sadness;caring,,
+E333,real_world_worry,2133,1,"I myself would most likely be fine if I caught the virus, but I'm worried about people I know surviving.",2,3,caring;nervousness,,
+E334,real_world_worry,1640,4,"I do feel it's going to get a lot worse than people realise, and the chances of a recession are completely realistic.",2,3,nervousness;fear,,"confident prediction, but plausible not clearly distorted"
+E335,lemotif,895,2,My partner will be paid three times the amount of money working for the new contractor.,4,3,joy,,
+E336,real_world_worry,509,2,"I think the reaction from the public and government officials is too much, for something that will likely disappear in 3-4 months by itself.",3,3,disapproval;annoyance,,"minimizing prediction, hedged by ""likely"""
+E337,real_world_worry,1481,2,Unsure about how this will come to an end and what will happen in terms of politics after.,2,3,nervousness;confusion,,
+E338,real_world_worry,215,5,"I miss my colleagues at work, but feel lucky I am still receiving full pay and can work from home.",4,2,gratitude;sadness,,mixed
+E339,lemotif,242,1,She was a big help as we went through boxes to unpack.,4,2,gratitude;admiration,,
+E340,lemotif,28,2,We were soaked before we made it back to the car.,2,3,annoyance,,
+E341,real_world_worry,570,1,Worried and very nervous when travelling to and from shops.,2,4,nervousness;fear,,
+E342,lemotif,1331,3,"He told me he saved thousands of dollars by taking her to Mexico for it, rather than having it here.",3,2,neutral,,reported speech
+E343,lemotif,512,1,"I walked on the treadmill for 500 calories, lifted weights and then rode an exercise bike for three miles.",3,4,neutral,,factual activity rule
+E344,lemotif,1145,1,it is like a million little hugs.,5,2,love;joy,,referent missing but sentiment clear
+E345,lemotif,488,0,A group of my friends and I met up to play D&D.,3,3,neutral,,factual activity rule (mildly positive)
+E346,lemotif,34,2,I was just happy to get out of work and spend time with my family.,4,3,joy;relief,,
+E347,lemotif,1275,0,by excercising my heart it was such a great meeting of my body and mind.,5,3,joy,,
+E348,real_world_worry,136,3,It has caused a lot of stress on people and I can’t wait for this all to be over and everyone to be recovered.,2,3,desire;caring,,
+E349,lemotif,335,2,I set a goal for myself to go through all of our families clothes and donate those things that we never wear or have outgrown.,3,2,neutral,,
+E350,real_world_worry,1083,1,"Despite having the best performance ever at the beginning of the year, my employer has significantly reduced my salary mainly to support it’s staff elsewhere.",1,4,anger;disappointment,,
+E351,real_world_worry,949,10,Money worries and the future is not available to view.,2,3,nervousness;sadness,,
+E352,lemotif,1464,0,I do not sleep well and I am now 30 weeks pregnant and sleep even less.,2,2,annoyance;sadness,,
+E353,lemotif,1327,2,I was happy to get some food and it turned out to be very tasty.,4,3,joy,,
+E354,lemotif,871,0,I got to speak with a couple of my sisters and catch up a little bit.,4,2,joy,,
+E355,lemotif,265,1,This made me feel a sense of calm which is a nice thing to experience when you have two little boys.,4,1,relief;joy,,low arousal calm
+E356,real_world_worry,1071,4,i want things to get better.,3,2,desire,,
+E357,lemotif,1426,2,Yesterday was the first day this week I was able to make the amount of money I need to make daily to stay financially afloat.,4,2,relief,,
+E358,lemotif,505,1,"I slow-roasted a pork loin which I then shredded and cooked in a glaze and made into Chinese pork wraps, which were delicious and filling.",4,3,joy,,
+E359,real_world_worry,1388,0,I feel extremely lonely and anxious.,1,3,sadness;nervousness,,loneliness
+E360,real_world_worry,1177,5,It in a grim light may help with population control but the economy is going to plummet putting everyone in financial strain,2,3,disapproval;nervousness,,"confident economic prediction, but plausible; kept none"
+E361,real_world_worry,1426,1,its an unfortunate inevitability and the most depressing part of it all is how everyone will use it to push their own agenda while the average person is just looking to move past it.,1,3,sadness;disapproval,,"""everyone will"" is mild generalization, kept none"
+E362,real_world_worry,967,3,"Some positives have been more time for exercise (using fitness videogames) and leisure activities, and discovering new ways to interact with friends and family while apart.",4,2,joy;optimism,,
+E363,lemotif,908,0,"I also made myself breakfast after my walk which was 2 eggs, toast, and bacon.",3,2,neutral,,factual activity rule
+E364,lemotif,489,0,A friend of mine sent me a video that I could not even watch 10 seconds of.,2,4,disgust,,
+E365,real_world_worry,835,6,We worry that out situation will change and our current landlord will evict us.,2,3,nervousness;fear,,
+E366,lemotif,703,3,I made sure to drink plenty of water and eat a low carb meal when I came home.,3,2,neutral,,factual activity rule
+E367,real_world_worry,1121,2,It will be interesting to see what happens the months following on from Corona and how the country and world will change as a result from it.,3,2,curiosity,,
+E368,real_world_worry,683,1,I am also not that worried about my family catching it because they take a lot of precautions regularly and are following government guidelines.,4,2,relief,,
+E369,real_world_worry,693,1,Worried about the whole financial situation and how we will cope.,2,3,nervousness,,
+E370,lemotif,1403,3,I'd like him back but only under certain conditions.,3,2,desire,,ambivalent
+E371,real_world_worry,7,4,It is scary how fast the situation can change and seeing the news be about nothing but coronavirus.,2,4,fear;surprise,,
+E372,real_world_worry,415,5,I always feel scared to go shopping incase I can't get what I want but it's getting better now.,2,3,fear;optimism,,
+E373,lemotif,1070,0,Working throughout the day was probably the least salient thing I did yesterday.,,,,1,"""salient"" misused, meaning unclear"
+E374,real_world_worry,389,3,"I'm concerned about how this will affect society and the people I care about, but I'm not so worried about getting it myself because I'm young.",3,3,caring;nervousness,,
+E375,real_world_worry,1753,3,PPE is not available in quantities.,3,2,neutral,,"factual, concern implied but not stated"
+E376,lemotif,367,0,I had friends over which felt great but I also had some social anxiety about it.,3,3,joy;nervousness,,explicitly mixed
+E377,real_world_worry,1740,3,I don't think they would survive.,,,,1,"referent missing (""they"")"
+E378,real_world_worry,2355,6,Boris Johnson has now been moved to intensive care so we know how that's going to turn out.,2,3,fear;sadness,,assumes outcome from hospital move alone
+E379,lemotif,158,1,It feels nice to reach that space of comfort and love and affection.,5,1,love;joy,,
+E380,real_world_worry,1133,6,how peple react now and in the long run is also quite concerning.,2,3,nervousness,,
+E381,lemotif,1343,1,I'm eager to expand my cardio to doing it 6 times a week.,4,3,excitement,,
+E382,lemotif,994,0,I am proud to say that I am in extremely good health for my age and am able to live a healthy happy life and look forward to many more productive years,5,2,pride;joy,,
+E383,lemotif,745,1,I really needed the exercise and it felt good.,4,2,joy;relief,,
+E384,real_world_worry,1916,2,"However, we are all feeling fairly stir-crazy having been stuck in our house for so long, especially as we are used to being very active and going out and about.",2,3,annoyance;sadness,,
+E385,lemotif,459,1,We were just chilling and chatting about our days (work and school),4,1,joy,,
+E386,lemotif,827,0,Yesterday I cooked a good homemade dinner for myself.,4,2,joy,,"low confidence, mildly positive"
+E387,real_world_worry,863,1,"I'm thankful that I no longer live in the 2-bed flat in London, but in a rented house in Devon, surrounded by countryside, with a garden.",4,2,gratitude,,
+E388,real_world_worry,99,6,A grant of £500 a month to help would be really beneficial right now.,3,2,desire,,
+E389,lemotif,1282,3,I felt satisfied and we all had a good time watching the new Godzilla movie.,4,3,joy,,
+E390,lemotif,908,1,I felt good and ready for the rest of the day.,4,3,joy;optimism,,
+E391,lemotif,254,0,"I was able to visit an art museum and one of my favorite Wisconsin breweries, all and all a wonderful day, even if it was cold and snowy.",5,3,joy,,
+E392,real_world_worry,428,2,"But since I have cut this out, I feel much calmer.",4,1,relief,,
+E393,lemotif,936,2,I am getting kind of frustrated with the blandness of my food but I must eat it to lose weight.,2,3,annoyance;disappointment,,
+E394,real_world_worry,514,3,"In light of the extra time I've had, I've taken up and resumed several hobbies, all of which I enjoy and use to while away my time.",4,2,joy,,
+E395,lemotif,1125,0,Yesterday I found out I was shortlisted for a big promotion at work.,4,4,excitement;pride,,
+E396,real_world_worry,754,28,Panic buying continued at pharmacies and now people are short on necessary prescription medication.,2,3,annoyance;disapproval,,
+E397,lemotif,1130,1,My money situation hasn't been the greatest over the past few months and we are finally starting to see the light at the end of the tunnel and it is due to the guidance and wisdom that came from praying.,4,2,gratitude;optimism,,
+E398,lemotif,152,1,They brought back a lot of happy memories and some that made me feel very nostalgic and even a bit melancholy.,3,2,joy;sadness,,"nostalgia, mixed"
+E399,real_world_worry,169,3,I'm writing some more words here because my response needs to be at least 500 characters...,,,,1,"meta-comment, not an emotional statement"
+E400,lemotif,1247,0,I took the time to make a home cooked meal last night and it was so good.,4,2,joy,,
