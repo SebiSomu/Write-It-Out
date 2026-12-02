@@ -1,8 +1,2 @@
-from fastapi import FastAPI
-
-app = FastAPI()
-
-
-@app.get("/")
-def read_root():
-    return {"message": "Hello from FastAPI!"}
+# Run from backend/:  uvicorn app.main:app --reload --port 8000
+from app.main import app  # noqa: F401

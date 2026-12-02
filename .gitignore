@@ -81,3 +81,6 @@ Desktop.ini
 Write It Out — Implementation Plan.md
 # Licensed CC BY-NC-ND: no adapted copies in public repos (see backend/datasets/LICENSES.md)
 backend/datasets/thinking_traps.csv
+
+# Local journal database (private)
+backend/data/

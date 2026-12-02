@@ -1,0 +1,166 @@
+import { useNavigate, useParams } from '@solidjs/router';
+import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { api, ApiError } from '../lib/api';
+import { countWords, longDate, plural, time } from '../lib/dates';
+import { setWriting } from '../components/Shell';
+
+type SaveState = 'idle' | 'saving' | 'saved' | 'error';
+const SAVE_DELAY = 800;
+
+export default function Write() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const editingId = () => (params.id ? Number(params.id) : null);
+
+  const [id, setId] = createSignal<number | null>(null);
+  const [body, setBody] = createSignal('');
+  const [startedAt, setStartedAt] = createSignal(new Date());
+  const [state, setState] = createSignal<SaveState>('idle');
+  const [savedAt, setSavedAt] = createSignal<Date | null>(null);
+  const [error, setError] = createSignal('');
+  const [loading, setLoading] = createSignal(true);
+
+  let textarea!: HTMLTextAreaElement;
+  let timer: number | undefined;
+  let inflight: Promise<void> = Promise.resolve();
+  let dirty = false;
+
+  const fit = () => {
+    textarea.style.height = 'auto';
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  };
+
+  onMount(async () => {
+    try {
+      // Editing an existing entry, or resuming the latest unfinished one.
+      const target = editingId() ?? (await api.list('draft'))[0]?.id ?? null;
+      if (target !== null) {
+        const e = await api.get(target);
+        setId(e.id);
+        setBody(e.body);
+        setStartedAt(new Date(e.created_at));
+        setSavedAt(new Date(e.updated_at));
+        setState('saved');
+      }
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    } finally {
+      setLoading(false);
+      queueMicrotask(() => {
+        fit();
+        textarea.focus();
+        textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+      });
+    }
+  });
+
+  const save = () => {
+    if (!dirty) return inflight;
+    dirty = false;
+    const text = body();
+    setState('saving');
+    inflight = inflight.then(async () => {
+      try {
+        const current = id();
+        if (current === null) {
+          if (!text.trim()) { setState('idle'); return; }
+          const e = await api.create(text);
+          setId(e.id);
+          setStartedAt(new Date(e.created_at));
+        } else {
+          await api.update(current, { body: text });
+        }
+        setSavedAt(new Date());
+        setState('saved');
+        setError('');
+      } catch (e) {
+        dirty = true;
+        setState('error');
+        setError(e instanceof ApiError ? e.message : String(e));
+      }
+    });
+    return inflight;
+  };
+
+  const onInput = (value: string) => {
+    setBody(value);
+    fit();
+    dirty = true;
+    setWriting(true);
+    window.clearTimeout(timer);
+    timer = window.setTimeout(save, SAVE_DELAY);
+  };
+
+  const finish = async () => {
+    if (!body().trim()) return;
+    window.clearTimeout(timer);
+    dirty = true;
+    await save();
+    const current = id();
+    if (current === null || state() === 'error') return;
+    try {
+      await api.update(current, { status: 'done' });
+      setWriting(false);
+      navigate(`/entries/${current}`);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : String(e));
+    }
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      finish();
+    }
+  };
+
+  const flush = () => { if (dirty) save(); };
+  window.addEventListener('beforeunload', flush);
+  onCleanup(() => {
+    window.clearTimeout(timer);
+    window.removeEventListener('beforeunload', flush);
+    flush();
+    setWriting(false);
+  });
+
+  const status = () => {
+    switch (state()) {
+      case 'saving': return 'Saving…';
+      case 'saved': return savedAt() ? `Saved at ${time(savedAt()!)}` : 'Saved';
+      case 'error': return 'Not saved';
+      default: return 'Saved as you write';
+    }
+  };
+
+  return (
+    <>
+      <h1 class="page-title">{longDate(startedAt())}</h1>
+      <label for="page" class="skip">Journal entry</label>
+      <textarea
+        id="page"
+        ref={textarea}
+        class="page"
+        value={body()}
+        onInput={(e) => onInput(e.currentTarget.value)}
+        onKeyDown={onKeyDown}
+        placeholder={loading() ? '' : 'What’s on your mind?'}
+        disabled={loading()}
+        spellcheck
+      />
+      <div class="writebar">
+        <span>{plural(countWords(body()), 'word')}</span>
+        <span class={state() === 'error' ? 'status-error' : 'status-saved'} role="status" aria-live="polite">
+          {status()}
+        </span>
+        <span class="spacer" />
+        <Show when={error()}>
+          <span class="notice">{error()}</span>
+        </Show>
+        <span class="hint">Ctrl + Enter</span>
+        <button class="btn btn-primary" onClick={finish} disabled={!body().trim() || loading()}>
+          Done
+        </button>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,129 @@
+from datetime import datetime, timezone
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Query, Response
+from pydantic import BaseModel
+
+from . import db
+
+app = FastAPI(title="Write It Out")
+db.init()
+
+Status = Literal["draft", "done"]
+
+
+class EntryIn(BaseModel):
+    body: str = ""
+
+
+class EntryPatch(BaseModel):
+    body: str | None = None
+    status: Status | None = None
+
+
+class Entry(BaseModel):
+    id: int
+    body: str
+    status: Status
+    created_at: str
+    updated_at: str
+    word_count: int
+
+
+class EntrySummary(BaseModel):
+    id: int
+    status: Status
+    created_at: str
+    updated_at: str
+    word_count: int
+    excerpt: str
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def words(text: str) -> int:
+    return len(text.split())
+
+
+def excerpt(text: str, limit: int = 160) -> str:
+    flat = " ".join(text.split())
+    return flat if len(flat) <= limit else flat[:limit].rsplit(" ", 1)[0] + "…"
+
+
+def to_entry(row) -> Entry:
+    return Entry(**dict(row), word_count=words(row["body"]))
+
+
+def get_row(con, entry_id: int):
+    row = con.execute("SELECT * FROM entries WHERE id = ?", (entry_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Entry not found")
+    return row
+
+
+@app.get("/api/entries", response_model=list[EntrySummary])
+def list_entries(status: Status | None = None):
+    sql, args = "SELECT * FROM entries", ()
+    if status:
+        sql, args = sql + " WHERE status = ?", (status,)
+    with db.connect() as con:
+        rows = con.execute(sql + " ORDER BY created_at DESC, id DESC", args).fetchall()
+    return [
+        EntrySummary(id=r["id"], status=r["status"], created_at=r["created_at"],
+                     updated_at=r["updated_at"], word_count=words(r["body"]), excerpt=excerpt(r["body"]))
+        for r in rows
+    ]
+
+
+@app.post("/api/entries", response_model=Entry, status_code=201)
+def create_entry(data: EntryIn):
+    ts = now()
+    with db.connect() as con:
+        cur = con.execute("INSERT INTO entries (body, created_at, updated_at) VALUES (?, ?, ?)",
+                          (data.body, ts, ts))
+        return to_entry(get_row(con, cur.lastrowid))
+
+
+@app.get("/api/entries/{entry_id}", response_model=Entry)
+def read_entry(entry_id: int):
+    with db.connect() as con:
+        return to_entry(get_row(con, entry_id))
+
+
+@app.patch("/api/entries/{entry_id}", response_model=Entry)
+def update_entry(entry_id: int, data: EntryPatch):
+    with db.connect() as con:
+        row = get_row(con, entry_id)
+        body = row["body"] if data.body is None else data.body
+        status = row["status"] if data.status is None else data.status
+        if status == "done" and not body.strip():
+            raise HTTPException(422, "An empty entry can't be finished")
+        con.execute("UPDATE entries SET body = ?, status = ?, updated_at = ? WHERE id = ?",
+                    (body, status, now(), entry_id))
+        return to_entry(get_row(con, entry_id))
+
+
+@app.delete("/api/entries/{entry_id}", status_code=204)
+def delete_entry(entry_id: int):
+    with db.connect() as con:
+        get_row(con, entry_id)
+        con.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
+    return Response(status_code=204)
+
+
+@app.get("/api/export")
+def export_all():
+    with db.connect() as con:
+        rows = con.execute("SELECT * FROM entries ORDER BY created_at").fetchall()
+    return {"app": "write-it-out", "exported_at": now(), "entries": [dict(r) for r in rows]}
+
+
+@app.delete("/api/entries", status_code=204)
+def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
+    if confirm != "delete":
+        raise HTTPException(400, "Pass confirm=delete to delete every entry")
+    with db.connect() as con:
+        con.execute("DELETE FROM entries")
+    return Response(status_code=204)

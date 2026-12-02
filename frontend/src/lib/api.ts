@@ -1,0 +1,53 @@
+export type Status = 'draft' | 'done';
+
+export interface Entry {
+  id: number;
+  body: string;
+  status: Status;
+  created_at: string;
+  updated_at: string;
+  word_count: number;
+}
+
+export interface EntrySummary {
+  id: number;
+  status: Status;
+  created_at: string;
+  updated_at: string;
+  word_count: number;
+  excerpt: string;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', ...init?.headers },
+    });
+  } catch {
+    throw new ApiError(0, "Can't reach the journal service. Start the backend and try again.");
+  }
+  if (!res.ok) {
+    const detail = await res.json().then((d) => d?.detail).catch(() => null);
+    throw new ApiError(res.status, typeof detail === 'string' ? detail : `Request failed (${res.status})`);
+  }
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export const api = {
+  list: (status?: Status) => request<EntrySummary[]>(`/entries${status ? `?status=${status}` : ''}`),
+  get: (id: number) => request<Entry>(`/entries/${id}`),
+  create: (body: string) => request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ body }) }),
+  update: (id: number, patch: { body?: string; status?: Status }) =>
+    request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+  remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
+  removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
+  exportAll: () => request<unknown>('/export'),
+};

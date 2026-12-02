@@ -1,20 +1,17 @@
 {
   "compilerOptions": {
-    // General
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
     "target": "ESNext",
-
-    // Modules
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "isolatedModules": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
     "noEmit": true,
-
-    // Type Checking & Safety
     "strict": true,
+    "noUnusedLocals": true,
     "types": ["vite/client"]
-  }
+  },
+  "include": ["src"]
 }

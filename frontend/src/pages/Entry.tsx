@@ -1,0 +1,55 @@
+import { A, useNavigate, useParams } from '@solidjs/router';
+import { createResource, createSignal, Show } from 'solid-js';
+import { api } from '../lib/api';
+import { longDate, plural, time } from '../lib/dates';
+
+export default function EntryPage() {
+  const params = useParams();
+  const navigate = useNavigate();
+  const [entry] = createResource(() => Number(params.id), api.get);
+  const [confirming, setConfirming] = createSignal(false);
+  const [error, setError] = createSignal('');
+
+  const remove = async () => {
+    try {
+      await api.remove(Number(params.id));
+      navigate('/entries', { replace: true });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  return (
+    <Show when={!entry.error} fallback={<p class="notice page-title">{entry.error?.message}</p>}>
+      <Show when={entry()}>
+        {(e) => (
+          <article>
+            <h1 class="page-title">{longDate(new Date(e().created_at))}</h1>
+            <div class="reading">{e().body}</div>
+            <div class="actions">
+              <Show
+                when={confirming()}
+                fallback={
+                  <>
+                    <span class="meta">
+                      Written at {time(new Date(e().created_at))}, {plural(e().word_count, 'word')}
+                    </span>
+                    <A href={`/entries/${e().id}/edit`} class="btn">Edit</A>
+                    <button class="btn" onClick={() => setConfirming(true)}>Delete</button>
+                  </>
+                }
+              >
+                <div class="confirm" role="alertdialog" aria-label="Delete this entry">
+                  <p>Delete this entry? This can’t be undone.</p>
+                  <button class="btn" onClick={() => setConfirming(false)} autofocus>Keep entry</button>
+                  <button class="btn btn-danger" onClick={remove}>Delete entry</button>
+                </div>
+              </Show>
+              <Show when={error()}><p class="notice">{error()}</p></Show>
+            </div>
+          </article>
+        )}
+      </Show>
+    </Show>
+  );
+}

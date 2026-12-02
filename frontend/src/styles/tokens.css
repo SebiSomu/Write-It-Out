@@ -1,0 +1,41 @@
+/* Ink on cool paper. One accent, used for the caret, focus and the primary action. */
+:root {
+  --paper: #f6f7f5;
+  --paper-raised: #ffffff;
+  --ink: #1e2a36;
+  --muted: #66717c;
+  --rule: #dadfe3;
+  --accent: #2c4a6b;
+  --accent-ink: #f6f7f5;
+  --danger: #8a2f2f;
+  --selection: #d3deea;
+
+  --serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --sans: 'Instrument Sans Variable', system-ui, sans-serif;
+
+  /* Scale: 1.25 ratio from a 17px base */
+  --t-small: 0.8125rem;
+  --t-ui: 0.9375rem;
+  --t-body: 1.0625rem;
+  --t-page: 1.25rem;     /* the writing itself */
+  --t-title: 2rem;
+
+  --measure: 40rem;      /* ~64 characters of serif at --t-page */
+  --gutter: clamp(1.25rem, 5vw, 3rem);
+  --radius: 6px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #192028;
+    --paper-raised: #1f2731;
+    --ink: #dce3ea;
+    --muted: #8d98a3;
+    --rule: #2e3843;
+    --accent: #9db8d6;
+    --accent-ink: #192028;
+    --danger: #e09a9a;
+    --selection: #34475c;
+  }
+}

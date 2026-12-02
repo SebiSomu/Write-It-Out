@@ -19,4 +19,14 @@ Rules
 4. Do not look up model output before finishing.
 
 After both files are complete, run:
-`python3 -I ../../writeitout-scripts/eval_agreement.py labels_A.csv labels_B.csv`
+`python3 -I ../eval_agreement.py labels_A.csv labels_B.csv`
+
+## Emotion list (for the `emotions` column)
+
+The 27 GoEmotions emotions plus `neutral` (Demszky et al. 2020; same names as `emotions.txt` in the GoEmotions repo). Use these words exactly, lowercase, separated by `;`.
+
+- admiration, amusement, anger, annoyance, approval, caring, confusion
+- curiosity, desire, disappointment, disapproval, disgust, embarrassment, excitement
+- fear, gratitude, grief, joy, love, nervousness, optimism
+- pride, realization, relief, remorse, sadness, surprise
+- neutral (use alone, only if nothing is expressed)

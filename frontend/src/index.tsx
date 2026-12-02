@@ -1,16 +1,28 @@
 /* @refresh reload */
-import './index.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/instrument-sans';
+import './styles/tokens.css';
+import './styles/app.css';
 import { render } from 'solid-js/web';
+import { Route, Router } from '@solidjs/router';
 import 'solid-devtools';
 
-import App from './App';
+import Shell from './components/Shell';
+import Write from './pages/Write';
+import Entries from './pages/Entries';
+import EntryPage from './pages/Entry';
+import Settings from './pages/Settings';
 
-const root = document.getElementById('root');
-
-if (import.meta.env.DEV && !(root instanceof HTMLElement)) {
-  throw new Error(
-    'Root element not found. Did you forget to add it to your index.html? Or maybe the id attribute got misspelled?',
-  );
-}
-
-render(() => <App />, root!);
+render(
+  () => (
+    <Router root={Shell}>
+      <Route path="/" component={Write} />
+      <Route path="/entries" component={Entries} />
+      <Route path="/entries/:id" component={EntryPage} />
+      <Route path="/entries/:id/edit" component={Write} />
+      <Route path="/settings" component={Settings} />
+      <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />
+    </Router>
+  ),
+  document.getElementById('root')!,
+);
