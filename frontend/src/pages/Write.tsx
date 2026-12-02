@@ -3,14 +3,30 @@ import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { api, ApiError } from '../lib/api';
 import { countWords, longDate, plural, time } from '../lib/dates';
 import { setWriting } from '../components/Shell';
-import { beforeLogout } from '../lib/vault';
+import { beforeLogout, username } from '../lib/vault';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 const SAVE_DELAY = 800;
 
+/** One greeting per visit: a time-of-day line plus a few plain ones. The name is filled in reactively. */
+const GREETINGS: ((name: string, part: string) => string)[] = [
+  (n, part) => `${part}, ${n}.`,
+  (n) => `Hello, ${n}. What's on your mind?`,
+  (n) => `Welcome back, ${n}.`,
+  (n) => `Hi ${n}, take your time.`,
+  (n) => `Hello, ${n}. Write it out.`,
+];
+const dayPart = () => {
+  const h = new Date().getHours();
+  return h < 5 ? 'Still up' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+};
+
 export default function Write() {
   const params = useParams();
   const navigate = useNavigate();
+  const pick = Math.floor(Math.random() * GREETINGS.length);
+  const part = dayPart();
+  const greeting = () => GREETINGS[pick](username() ?? 'there', part);
   const editingId = () => (params.id ? Number(params.id) : null);
 
   const [id, setId] = createSignal<number | null>(null);
@@ -147,6 +163,7 @@ export default function Write() {
 
   return (
     <>
+      <div class="greeting-wrap"><p class="greeting">{greeting()}</p></div>
       <p class="note-date">{longDate(startedAt())}</p>
       <label for="note-title" class="skip">Title</label>
       <input
