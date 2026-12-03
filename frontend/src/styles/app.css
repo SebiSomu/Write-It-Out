@@ -9,7 +9,7 @@ body {
 }
 ::selection { background: var(--selection); }
 a { color: inherit; }
-button, input, textarea { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 .skip { position: absolute; left: -999px; }
@@ -282,3 +282,29 @@ main {
     .topbar { flex-wrap: wrap; row-gap: 0.6rem; }
     .nav { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 0.4rem 1rem; }
 }
+
+/* ---------- people (F8) ---------- */
+.visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.people { list-style: none; margin: 0 0 2.5rem; padding: 0; }
+.person { padding: 1.4rem 0 1.25rem; border-top: 1px solid var(--rule); }
+.person-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; }
+.person-name { font: 400 1.5rem/1.2 var(--serif); margin: 0; }
+.person-mood { margin: 0.5rem 0 0; max-width: 36rem; }
+.person-mood strong { font-weight: 500; }
+.person-mood.is-quiet { color: var(--muted); font-size: var(--t-ui); }
+.person-stats { display: block; color: var(--muted); font-size: var(--t-small); margin-top: 0.2rem; font-variant-numeric: tabular-nums; }
+.person-merged { margin: 0.5rem 0 0; color: var(--muted); font-size: var(--t-ui); }
+.person-entries { margin: 0.6rem 0 0; color: var(--muted); font-size: var(--t-ui); }
+.person-entries summary { cursor: pointer; width: fit-content; }
+.person-entries summary:hover { color: var(--ink); }
+.person-entries ul { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.person-entries li { padding: 0.15rem 0; }
+.person-entries a { color: var(--ink); font-family: var(--serif); font-size: var(--t-body); }
+.person-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.9rem; }
+.person-merge select { width: auto; cursor: pointer; }
+.people-hidden { margin: 0 0 2rem; color: var(--muted); font-size: var(--t-ui); }
+.people-hidden h2 { font: 500 var(--t-ui)/1.3 var(--sans); margin: 0 0 0.35rem; color: var(--ink); }
+.people-hidden p { margin: 0; }

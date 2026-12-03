@@ -8,4 +8,6 @@ export const weekdayShort = (d: Date) => d.toLocaleDateString(locale, { weekday:
 export const time = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
 
 export const countWords = (text: string) => (text.trim() ? text.trim().split(/\s+/).length : 0);
-export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+// "1 entry", "2 entries", "3 words". Consonant + y becomes -ies; everything else adds -s.
+export const plural = (n: number, word: string) =>
+    `${n} ${n === 1 ? word : /[^aeiou]y$/.test(word) ? `${word.slice(0, -1)}ies` : `${word}s`}`;

@@ -123,6 +123,42 @@ export interface Timeline {
     missing: number[];
 }
 
+export interface PersonMood {
+    n_with: number;
+    n_without: number;
+    tested: boolean;
+    diff?: number;
+    ci?: [number, number];
+    p?: number;
+    q?: number;
+    clear?: boolean;
+}
+
+export interface Person {
+    key: string;
+    name: string;
+    spellings: string[];
+    merged: string[];
+    entries: { id: number; title: string; created_at: string }[];
+    count: number;
+    last: string;
+    mood: PersonMood | null;
+}
+
+export type PeopleData =
+    | {
+            available: true;
+            model: string;
+            min_n: number;
+            mood_available: boolean;
+            mood_reason: string | null;
+            analysed: number;
+            missing: number[];
+            people: Person[];
+            hidden: { key: string; name: string }[];
+        }
+    | { available: false; reason: string };
+
 export class ApiError extends Error {
     constructor(public status: number, message: string) {
         super(message);
@@ -169,4 +205,8 @@ export const api = {
     clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
     analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
     timeline: () => request<Timeline>('/timeline'),
+    people: () => request<PeopleData>('/people'),
+    mergePerson: (key: string, into: string) => request<void>('/people/merge', { method: 'POST', body: JSON.stringify({ key, into }) }),
+    unmergePerson: (key: string) => request<void>('/people/unmerge', { method: 'POST', body: JSON.stringify({ key }) }),
+    hidePerson: (key: string, hidden: boolean) => request<void>('/people/hidden', { method: 'POST', body: JSON.stringify({ key, hidden }) }),
 };

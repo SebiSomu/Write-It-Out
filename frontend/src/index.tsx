@@ -15,6 +15,7 @@ import Settings from './pages/Settings';
 import Feel from './pages/Feel';
 import Feelings from './pages/Feelings';
 import Timeline from './pages/Timeline';
+import People from './pages/People';
 
 render(
     () => (
@@ -25,6 +26,7 @@ render(
             <Route path="/entries/:id/edit" component={Write} />
             <Route path="/entries/:id/feel" component={Feel} />
             <Route path="/timeline" component={Timeline} />
+        <Route path="/people" component={People} />
             <Route path="/feelings" component={Feelings} />
             <Route path="/settings" component={Settings} />
             <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />

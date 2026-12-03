@@ -36,6 +36,31 @@ CREATE TABLE IF NOT EXISTS analyses (
     created_at  TEXT    NOT NULL
 );
 
+-- F8: people mentioned in each entry (spaCy NER + family words), and the writer's corrections.
+CREATE TABLE IF NOT EXISTS mentions (
+    entry_id    INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+    key         TEXT    NOT NULL,
+    surface     TEXT    NOT NULL,
+    start_char  INTEGER NOT NULL,
+    end_char    INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS mentions_entry ON mentions (entry_id);
+CREATE INDEX IF NOT EXISTS mentions_key ON mentions (key);
+
+-- Which text and model each entry was last scanned with, so edits trigger a rescan.
+CREATE TABLE IF NOT EXISTS people_scans (
+    entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
+    text_hash   TEXT    NOT NULL,
+    model       TEXT    NOT NULL
+);
+
+-- Writer's corrections: merged_into = "same person as"; hidden = "not a person".
+CREATE TABLE IF NOT EXISTS people (
+    key          TEXT    PRIMARY KEY,
+    merged_into  TEXT,
+    hidden       INTEGER NOT NULL DEFAULT 0
+);
+
 -- Small per-account settings, e.g. the first name used for the own-name marker (F7).
 CREATE TABLE IF NOT EXISTS profile (
     key    TEXT PRIMARY KEY,

@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, markers, vault, vocabulary
+from . import analysis, db, feelings, markers, people, vault, vocabulary
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -205,13 +205,14 @@ def export_all():
     with db.connect() as con:
         rows = con.execute("SELECT * FROM entries ORDER BY created_at").fetchall()
         labels = {r["entry_id"]: dict(r) for r in con.execute("SELECT * FROM feeling_labels")}
+        corrections = [dict(r) for r in con.execute("SELECT key, merged_into, hidden FROM people")]
     entries = []
     for r in rows:
         e = dict(r)
         label = labels.get(r["id"])
         e["feeling"] = {k: label[k] for k in ("word", "source", "valence", "arousal", "created_at")} if label else None
         entries.append(e)
-    return {"app": "write-it-out", "exported_at": now(), "entries": entries}
+    return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -221,6 +222,9 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
     with db.connect() as con:
         con.execute("DELETE FROM feeling_labels")
         con.execute("DELETE FROM analyses")
+        con.execute("DELETE FROM mentions")
+        con.execute("DELETE FROM people_scans")
+        con.execute("DELETE FROM people")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -374,3 +378,159 @@ def timeline():
                 "mood": mood,
             })
     return {"available": available, "reason": reason, "models": models, "entries": points, "missing": missing}
+
+
+# ---------- F8: people ----------
+
+class PersonMerge(BaseModel):
+    key: str
+    into: str
+
+
+class PersonKey(BaseModel):
+    key: str
+
+
+class PersonHidden(BaseModel):
+    key: str
+    hidden: bool
+
+
+def scan_people(con) -> None:
+    """Find names in finished entries that haven't been scanned with this text and model."""
+    rows = con.execute(
+        "SELECT e.id, e.body, s.text_hash, s.model FROM entries e "
+        "LEFT JOIN people_scans s ON s.entry_id = e.id WHERE e.status = 'done'").fetchall()
+    for r in rows:
+        h = analysis.text_hash(r["body"])
+        if r["text_hash"] == h and r["model"] == people.MODEL:
+            continue
+        found = people.extract(r["body"])
+        con.execute("DELETE FROM mentions WHERE entry_id = ?", (r["id"],))
+        con.executemany("INSERT INTO mentions (entry_id, key, surface, start_char, end_char) VALUES (?, ?, ?, ?, ?)",
+                        [(r["id"], *m) for m in found])
+        con.execute("INSERT INTO people_scans (entry_id, text_hash, model) VALUES (?, ?, ?) "
+                    "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash, model = excluded.model",
+                    (r["id"], h, people.MODEL))
+
+
+def corrections(con) -> tuple[dict[str, str], set[str]]:
+    merged = {r["key"]: r["merged_into"] for r in con.execute("SELECT key, merged_into FROM people WHERE merged_into IS NOT NULL")}
+    hidden = {r["key"] for r in con.execute("SELECT key FROM people WHERE hidden = 1")}
+    return merged, hidden
+
+
+def canonical(k: str, merged: dict[str, str]) -> str:
+    seen = set()
+    while k in merged and k not in seen:
+        seen.add(k)
+        k = merged[k]
+    return k
+
+
+@app.get("/api/people")
+def list_people():
+    with db.connect() as con:
+        try:
+            scan_people(con)
+        except people.Unavailable as e:
+            return {"available": False, "reason": str(e)}
+        merged, hidden = corrections(con)
+        rows = con.execute(
+            "SELECT m.entry_id, m.key, m.surface, e.title, e.body, e.created_at FROM mentions m "
+            "JOIN entries e ON e.id = m.entry_id WHERE e.status = 'done' ORDER BY e.created_at").fetchall()
+        done = [dict(r) for r in con.execute("SELECT id, title, body, created_at FROM entries WHERE status = 'done'")]
+
+        # Mood per entry, from cached analyses only (the page asks for the missing ones).
+        valence, missing, mood_reason = {}, [], None
+        try:
+            models = analysis.current_models()
+            if not models.get("mood"):
+                raise analysis.Unavailable("No mood model has been trained yet.")
+            for r in con.execute("SELECT id, body FROM entries WHERE status = 'done'"):
+                if not r["body"].strip():
+                    continue
+                hit = analysis.cached(con, r["id"], r["body"], models)
+                if hit is None:
+                    missing.append(r["id"])
+                elif hit.get("entry"):
+                    valence[r["id"]] = hit["entry"]["valence"]
+        except analysis.Unavailable as e:
+            mood_reason = str(e)
+
+    groups: dict[str, dict] = {}
+    for r in rows:
+        c = canonical(r["key"], merged)
+        g = groups.setdefault(c, {"entries": {}, "surfaces": {}, "keys": set()})
+        g["entries"][r["entry_id"]] = {"id": r["entry_id"], "title": r["title"], "created_at": r["created_at"]}
+        g["surfaces"][r["surface"]] = g["surfaces"].get(r["surface"], 0) + 1
+        g["keys"].add(r["key"])
+
+    # NER misses some mentions of a name it found elsewhere ("Ana cooked dinner"). Once a name
+    # is known, its capitalised spellings count in every finished entry.
+    for c, g in groups.items():
+        if c in hidden:
+            continue
+        pattern = people.name_pattern([s for s in g["surfaces"] if s[:1].isupper() and people.key(s) not in people.KIN])
+        if pattern is None:
+            continue
+        for e in done:
+            if e["id"] not in g["entries"] and pattern.search(e["body"]):
+                g["entries"][e["id"]] = {"id": e["id"], "title": e["title"], "created_at": e["created_at"]}
+
+    def name(g):  # the spelling used most often
+        return max(g["surfaces"].items(), key=lambda kv: (kv[1], kv[0][:1].isupper()))[0]
+
+    shown = {k: g for k, g in groups.items() if k not in hidden}
+    stats = people.compare({k: set(g["entries"]) for k, g in shown.items()}, valence) if valence else {}
+    out = []
+    for k, g in shown.items():
+        entries = sorted(g["entries"].values(), key=lambda e: e["created_at"], reverse=True)
+        out.append({
+            "key": k, "name": name(g), "spellings": sorted(g["surfaces"]),
+            "merged": sorted(x for x in g["keys"] if x != k),
+            "entries": entries, "count": len(entries), "last": entries[0]["created_at"],
+            "mood": stats.get(k),
+        })
+    out.sort(key=lambda p: (-p["count"], p["name"].lower()))
+    return {
+        "available": True, "model": people.MODEL, "min_n": people.MIN_N,
+        "mood_available": mood_reason is None, "mood_reason": mood_reason,
+        "analysed": len(valence), "missing": missing,
+        "people": out,
+        "hidden": sorted(({"key": k, "name": name(g)} for k, g in groups.items() if k in hidden), key=lambda p: p["name"].lower()),
+    }
+
+
+def _set_person(con, key: str, **cols) -> None:
+    con.execute("INSERT INTO people (key) VALUES (?) ON CONFLICT (key) DO NOTHING", (key,))
+    for col, val in cols.items():
+        con.execute(f"UPDATE people SET {col} = ? WHERE key = ?", (val, key))
+
+
+@app.post("/api/people/merge", status_code=204)
+def merge_person(data: PersonMerge):
+    """'Same person as': every mention of `key` counts as `into` from now on."""
+    with db.connect() as con:
+        merged, _ = corrections(con)
+        into = canonical(people.key(data.into), merged)
+        k = people.key(data.key)
+        if not k or not into or canonical(into, merged) == k or into == k:
+            raise HTTPException(422, "Can't merge a person into themselves")
+        _set_person(con, k, merged_into=into)
+    return Response(status_code=204)
+
+
+@app.post("/api/people/unmerge", status_code=204)
+def unmerge_person(data: PersonKey):
+    with db.connect() as con:
+        _set_person(con, people.key(data.key), merged_into=None)
+    return Response(status_code=204)
+
+
+@app.post("/api/people/hidden", status_code=204)
+def hide_person(data: PersonHidden):
+    """'Not a person' (or undo it)."""
+    with db.connect() as con:
+        _set_person(con, people.key(data.key), hidden=1 if data.hidden else 0)
+    return Response(status_code=204)

@@ -30,6 +30,17 @@ python -c "import torch, writeitout_ml; print('ok')"
 Train the models first (see `ml/README.md`). The newest `ml/checkpoints/mood-*` and
 `emotions-*` are used, or set `WIO_MOOD_MODEL` / `WIO_EMOTIONS_MODEL` to a checkpoint folder.
 
+### Names for the People page (optional)
+
+```powershell
+pip install spacy
+python -m spacy download en_core_web_md
+```
+
+spaCy and the model are MIT-licensed. Without them the People page says what to install.
+`WIO_SPACY_MODEL` picks another model (e.g. `en_core_web_trf`: similar recall on names in a
+quick check, about 20× slower).
+
 ### Feeling lexicon (optional)
 
 Download NRC VAD (non-commercial licence) and unzip it under `datasets/nrc_vad/` or
@@ -51,7 +62,7 @@ The frontend (`npm run dev` in `frontend\`) proxies `/api` to port 8000.
 
 ```powershell
 pip install pytest
-pytest tests/test_analysis.py
+pytest tests/test_analysis.py tests/test_people.py
 python tests/test_markers.py
 python tests/test_vocabulary.py
 ```
@@ -64,4 +75,5 @@ python tests/test_vocabulary.py
 | `app/vault.py`, `app/db.py` | accounts, key derivation (Argon2id), encrypted storage |
 | `app/feelings.py`, `app/vocabulary.py` | feeling words, vocabulary stats |
 | `app/analysis.py` | model analysis, cached per entry |
+| `app/people.py` | names (spaCy + family words), mood comparison statistics |
 | `app/markers.py` | language markers (API only, not shown in the app) |
