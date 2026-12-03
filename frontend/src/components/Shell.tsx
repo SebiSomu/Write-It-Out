@@ -1,5 +1,5 @@
-import { A, type RouteSectionProps } from '@solidjs/router';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { A, useLocation, type RouteSectionProps } from '@solidjs/router';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { logout, refreshSession, session, username } from '../lib/vault';
 import Unlock from '../pages/Unlock';
 
@@ -29,6 +29,26 @@ export default function Shell(props: RouteSectionProps) {
 
     const loggedIn = () => session() === 'in';
 
+    // "More" menu: closes on outside click, Escape and navigation.
+    const MORE = ['/people', '/feelings', '/settings'];
+    const location = useLocation();
+    const [more, setMore] = createSignal(false);
+    const moreActive = () => MORE.some((p) => location.pathname.startsWith(p));
+    let moreEl: HTMLDivElement | undefined;
+    createEffect(() => { location.pathname; setMore(false); });
+    onMount(() => {
+        const away = (e: PointerEvent) => {
+            if (more() && moreEl && !moreEl.contains(e.target as Node)) setMore(false);
+        };
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMore(false); };
+        document.addEventListener('pointerdown', away);
+        document.addEventListener('keydown', esc);
+        onCleanup(() => {
+            document.removeEventListener('pointerdown', away);
+            document.removeEventListener('keydown', esc);
+        });
+    });
+
     return (
         <div class="shell" classList={{ 'is-writing': writing() && loggedIn() }}>
             <a class="skip" href="#main">Skip to content</a>
@@ -39,12 +59,27 @@ export default function Shell(props: RouteSectionProps) {
                         <A href="/" end>Write</A>
                         <A href="/entries">Entries</A>
                         <A href="/timeline">Timeline</A>
-                        <A href="/people">People & topics</A>
-                        <A href="/feelings">Feelings</A>
-                        <A href="/settings">Settings</A>
-                        <button class="nav-btn" onClick={logout} title={`Logged in as ${username()}`}>
-                            Log out
-                        </button>
+                        <div class="more" ref={moreEl}>
+                            <button
+                                class="nav-btn"
+                                classList={{ active: moreActive() }}
+                                aria-haspopup="true"
+                                aria-expanded={more()}
+                                onClick={() => setMore(!more())}
+                            >
+                                More <span aria-hidden="true">▾</span>
+                            </button>
+                            <Show when={more()}>
+                                <div class="more-menu">
+                                    <A href="/people">People & topics</A>
+                                    <A href="/feelings">Feelings</A>
+                                    <A href="/settings">Settings</A>
+                                    <button onClick={logout} title={`Logged in as ${username()}`}>
+                                        Log out
+                                    </button>
+                                </div>
+                            </Show>
+                        </div>
                     </nav>
                 </Show>
             </header>
