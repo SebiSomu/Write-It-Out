@@ -1,6 +1,7 @@
 import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { api, ApiError, type FeelingWord } from '../lib/api';
+import SafetyNote from '../components/SafetyNote';
 
 /** Mood-map groups. Positions come from NRC VAD; without the lexicon the words are shown ungrouped. */
 const GROUPS: { key: string; label: string }[] = [
@@ -17,6 +18,7 @@ export default function Feel() {
 
     const [vocab] = createResource(api.feelings);
     const [recent] = createResource(() => api.recentFeelings());
+    const [safety] = createResource(id, (entryId) => api.safety(entryId).catch(() => null));
     const [current] = createResource(id, async (entryId) => {
         const f = await api.getFeeling(entryId);
         if (f) setChosen(f.word);
@@ -70,6 +72,9 @@ export default function Feel() {
 
     return (
         <section class="feel">
+            <Show when={safety()?.held}>
+                <SafetyNote entryId={id()} />
+            </Show>
             <h1 class="page-title">How did that feel?</h1>
             <p class="lede">Pick the word that fits best, or write your own. Naming a feeling is part of writing it out.</p>
 

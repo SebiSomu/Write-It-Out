@@ -1,6 +1,7 @@
 import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import EntryTopics from '../components/EntryTopics';
+import SafetyNote from '../components/SafetyNote';
 import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
@@ -117,6 +118,17 @@ export default function EntryPage() {
                                             <Show when={r().models.mood}>
                                                 <MoodTrace body={e().body} sentences={scored()} devR={devR()} active={active()} setActive={setActive} />
                                             </Show>
+                                            <Show when={r().safety_overridden}>
+                                                <p class="mood-note">
+                                                    You chose to analyse this entry.{' '}
+                                                    <button
+                                                        class="link-btn"
+                                                        onClick={async () => { await api.setSafety(e().id, false); void reanalyse(); }}
+                                                    >
+                                                        Stop analysing it
+                                                    </button>
+                                                </p>
+                                            </Show>
                                             <Show when={r().personal}>
                                                 {(p) => (
                                                     <p class="mood-note pm-entry">
@@ -130,7 +142,14 @@ export default function EntryPage() {
                                     )}
                                 </Show>
                                 <Show when={off()}>
-                                    {(r) => <p class="mood-note">No mood trace: {r().reason}</p>}
+                                    {(r) => (
+                                        <Show
+                                            when={r().safety}
+                                            fallback={<p class="mood-note">No mood trace: {r().reason}</p>}
+                                        >
+                                            <SafetyNote entryId={e().id} onAnalyse={() => reanalyse()} />
+                                        </Show>
+                                    )}
                                 </Show>
                                 <Show when={analysis.error}>
                                     <p class="mood-note">No mood trace: {analysis.error?.message}</p>

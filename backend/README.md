@@ -62,7 +62,7 @@ The frontend (`npm run dev` in `frontend\`) proxies `/api` to port 8000.
 
 ```powershell
 pip install pytest
-pytest tests/test_analysis.py tests/test_people.py tests/test_weekly.py tests/test_personal.py
+pytest tests/test_analysis.py tests/test_people.py tests/test_weekly.py tests/test_personal.py tests/test_safety.py tests/test_safety_api.py
 python tests/test_markers.py
 python tests/test_vocabulary.py
 ```
@@ -76,6 +76,7 @@ python tests/test_vocabulary.py
 | `app/feelings.py`, `app/vocabulary.py` | feeling words, vocabulary stats |
 | `app/analysis.py` | model analysis, cached per entry |
 | `app/people.py` | names (spaCy + family words), mood comparison statistics |
+| `app/safety.py` | safety check: phrase rules for self-harm language; flagged entries get no analysis |
 | `app/personal.py` | personal model: ridge on mood-model outputs, prequential evaluation, when the app uses it |
 | `app/weekly.py` | weekly reflection: week bounds, mood comparison (Hedges' g), prompt rule |
 | `app/markers.py` | language markers (API only, not shown in the app) |

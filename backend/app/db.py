@@ -27,6 +27,13 @@ CREATE TABLE IF NOT EXISTS feeling_labels (
     created_at  TEXT    NOT NULL
 );
 
+-- F13: entries the writer chose to analyse even though the safety check matched. Tied to the
+-- text's hash: after an edit the entry is checked again.
+CREATE TABLE IF NOT EXISTS safety_overrides (
+    entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
+    text_hash   TEXT    NOT NULL
+);
+
 -- F3/F5: cached model output for an entry. Recomputed when the text or the models change.
 CREATE TABLE IF NOT EXISTS analyses (
     entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,

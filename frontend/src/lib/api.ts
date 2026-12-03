@@ -114,8 +114,9 @@ export type Analysis =
             topic_overrides: Record<string, boolean>;
             about: { mood?: ModelAbout; emotions?: ModelAbout; topics?: ModelAbout };
             personal: { valence: number; reads: string; base: number; labels: number } | null;
+            safety_overridden: boolean;
         }
-    | { available: false; reason: string };
+    | { available: false; reason: string; safety?: boolean };
 
 export interface TimelinePoint {
     id: number;
@@ -339,6 +340,9 @@ export const api = {
     people: () => request<PeopleData>('/people'),
     topics: () => request<TopicsData>('/topics'),
     personal: () => request<Personal>('/personal'),
+    safety: (id: number) => request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`),
+    setSafety: (id: number, analyse: boolean) =>
+        request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`, { method: 'PUT', body: JSON.stringify({ analyse }) }),
     week: (start: string | null, tzOffset: number) =>
         request<Week>(`/week?tz_offset=${tzOffset}${start ? `&start=${start}` : ''}`),
     fixTopic: (id: number, topic: string, present: boolean | null) =>

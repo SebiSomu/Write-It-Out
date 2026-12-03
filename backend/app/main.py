@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, markers, people, personal, vault, vocabulary, weekly
+from . import analysis, db, feelings, markers, people, personal, safety, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -228,6 +228,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM people_scans")
         con.execute("DELETE FROM people")
         con.execute("DELETE FROM topic_overrides")
+        con.execute("DELETE FROM safety_overrides")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -327,10 +328,56 @@ def entry_markers(entry_id: int):
     """Marker counts for one entry, each next to the writer's own 30-day baseline."""
     with db.connect() as con:
         entry = dict(get_row(con, entry_id))
+        if safety_state(con, entry_id, entry["body"])["held"]:
+            raise HTTPException(409, "This entry isn't analysed because it may be about hurting yourself.")
+        held = held_ids(con)
         history = [dict(r) for r in con.execute(
-            "SELECT id, body, created_at FROM entries WHERE status = 'done' AND id != ?", (entry_id,))]
+            "SELECT id, body, created_at FROM entries WHERE status = 'done' AND id != ?", (entry_id,))
+            if r["id"] not in held]
         name = get_first_name(con)
     return markers.describe(entry, history, name)
+
+
+# ---------- F13: safety ----------
+
+def safety_state(con, entry_id: int, body: str) -> dict:
+    """flagged: the safety rules matched; held: flagged and the writer hasn't chosen to analyse it."""
+    if not safety.flagged(body):
+        return {"flagged": False, "held": False}
+    row = con.execute("SELECT text_hash FROM safety_overrides WHERE entry_id = ?", (entry_id,)).fetchone()
+    overridden = row is not None and row["text_hash"] == analysis.text_hash(body)
+    return {"flagged": True, "held": not overridden}
+
+
+def held_ids(con) -> set[int]:
+    """Entries whose analysis is held back by the safety check (any status)."""
+    over = {r["entry_id"]: r["text_hash"] for r in con.execute("SELECT entry_id, text_hash FROM safety_overrides")}
+    return {r["id"] for r in con.execute("SELECT id, body FROM entries")
+            if safety.flagged(r["body"]) and over.get(r["id"]) != analysis.text_hash(r["body"])}
+
+
+class SafetyChoice(BaseModel):
+    analyse: bool
+
+
+@app.get("/api/entries/{entry_id}/safety")
+def entry_safety(entry_id: int):
+    with db.connect() as con:
+        return safety_state(con, entry_id, get_row(con, entry_id)["body"])
+
+
+@app.put("/api/entries/{entry_id}/safety")
+def set_entry_safety(entry_id: int, data: SafetyChoice):
+    """The writer's choice for a flagged entry: analyse it anyway, or hold it back again."""
+    with db.connect() as con:
+        body = get_row(con, entry_id)["body"]
+        if data.analyse:
+            con.execute("INSERT INTO safety_overrides (entry_id, text_hash) VALUES (?, ?) "
+                        "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash",
+                        (entry_id, analysis.text_hash(body)))
+        else:
+            con.execute("DELETE FROM safety_overrides WHERE entry_id = ?", (entry_id,))
+        return safety_state(con, entry_id, body)
 
 
 # ---------- F3/F5: model analysis ----------
@@ -341,12 +388,16 @@ def entry_analysis(entry_id: int):
     models aren't installed or trained; the app shows the reason instead of made-up numbers."""
     with db.connect() as con:
         body = get_row(con, entry_id)["body"]
+        state = safety_state(con, entry_id, body)
+        if state["held"]:
+            return {"available": False, "safety": True,
+                    "reason": "This entry isn't analysed because it may be about hurting yourself."}
         try:
             result = analysis.get(con, entry_id, body)
             fixes = {r["topic"]: bool(r["present"]) for r in con.execute(
                 "SELECT topic, present FROM topic_overrides WHERE entry_id = ?", (entry_id,))}
             return {"available": True, **result, "topic_overrides": fixes, "about": analysis.about(),
-                    "personal": personal_reading(con, entry_id, result)}
+                    "personal": personal_reading(con, entry_id, result), "safety_overridden": state["flagged"]}
         except analysis.Unavailable as e:
             return {"available": False, "reason": str(e)}
 
@@ -370,9 +421,10 @@ def timeline():
         except analysis.Unavailable as e:
             models, available, reason = None, False, str(e)
         points, missing = [], []
+        held = held_ids(con)
         for r in rows:
             mood = None
-            if available and models.get("mood") and r["body"].strip():
+            if available and models.get("mood") and r["body"].strip() and r["id"] not in held:
                 hit = analysis.cached(con, r["id"], r["body"], models)
                 if hit is None:
                     missing.append(r["id"])
@@ -408,8 +460,13 @@ def scan_people(con) -> None:
     rows = con.execute(
         "SELECT e.id, e.body, s.text_hash, s.model FROM entries e "
         "LEFT JOIN people_scans s ON s.entry_id = e.id WHERE e.status = 'done'").fetchall()
+    held = held_ids(con)
     for r in rows:
         h = analysis.text_hash(r["body"])
+        if r["id"] in held:  # no names from held entries; rescanned once the writer allows it
+            con.execute("DELETE FROM mentions WHERE entry_id = ?", (r["id"],))
+            con.execute("DELETE FROM people_scans WHERE entry_id = ?", (r["id"],))
+            continue
         if r["text_hash"] == h and r["model"] == people.MODEL:
             continue
         found = people.extract(r["body"])
@@ -448,8 +505,9 @@ def cached_analyses(con) -> dict:
     overrides: dict[int, dict[str, bool]] = {}
     for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides"):
         overrides.setdefault(r["entry_id"], {})[r["topic"]] = bool(r["present"])
+    held = held_ids(con)
     for r in con.execute("SELECT id, body FROM entries WHERE status = 'done'"):
-        if not r["body"].strip():
+        if not r["body"].strip() or r["id"] in held:
             continue
         hit = analysis.cached(con, r["id"], r["body"], models)
         if hit is None:
@@ -473,7 +531,9 @@ def list_people():
         rows = con.execute(
             "SELECT m.entry_id, m.key, m.surface, e.title, e.body, e.created_at FROM mentions m "
             "JOIN entries e ON e.id = m.entry_id WHERE e.status = 'done' ORDER BY e.created_at").fetchall()
-        done = [dict(r) for r in con.execute("SELECT id, title, body, created_at FROM entries WHERE status = 'done'")]
+        held = held_ids(con)
+        done = [dict(r) for r in con.execute("SELECT id, title, body, created_at FROM entries WHERE status = 'done'")
+                if r["id"] not in held]
 
         # Mood per entry, from cached analyses only (the page asks for the missing ones).
         cached_all = cached_analyses(con)
@@ -633,6 +693,7 @@ def week_reflection(start: str | None = Query(None, description="Any day of the 
     at = lambda iso: datetime.fromisoformat(iso)  # noqa: E731
 
     with db.connect() as con:
+        held = held_ids(con)
         done = [dict(r) for r in con.execute(
             "SELECT id, title, body, created_at FROM entries WHERE status = 'done' ORDER BY created_at")]
         labels = [dict(r) for r in con.execute(
@@ -693,7 +754,9 @@ def week_reflection(start: str | None = Query(None, description="Any day of the 
     else:
         people_reason = p["reason"]
 
-    words_out = weekly.word_markers(this, done, week_start, name)
+    # Held entries are counted as writing but never analysed (no words, mood, prompt target).
+    words_out = weekly.word_markers([e for e in this if e["id"] not in held],
+                                    [e for e in done if e["id"] not in held], week_start, name)
     window = this_ids | before_ids
     first_entry = at(done[0]["created_at"]).astimezone(tz).date() if done else None
     return {
@@ -731,11 +794,12 @@ def personal_items(con) -> dict:
     if not models.get("mood"):
         out["reason"] = "No mood model has been trained yet."
         return out
+    held = held_ids(con)
     for r in rows:
         if r["valence"] is None:
             out["no_number"] += 1
             continue
-        if not r["body"].strip():
+        if not r["body"].strip() or r["id"] in held:
             continue
         hit = analysis.cached(con, r["id"], r["body"], models)
         if hit is None:
