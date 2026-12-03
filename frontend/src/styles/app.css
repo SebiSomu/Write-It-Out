@@ -10,6 +10,8 @@ body {
 ::selection { background: var(--selection); }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Native dropdown lists: the page's own colours, not the browser's white popup. */
+option, optgroup { background: var(--paper-raised); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
 
 .skip { position: absolute; left: -999px; }
@@ -365,3 +367,37 @@ main {
 .write-prompt { display: flex; align-items: baseline; gap: 1rem; margin: 0 0 1rem; max-width: 40rem; }
 .write-prompt p { margin: 0; font: italic 400 var(--t-body)/1.5 var(--serif); color: var(--muted); }
 .write-prompt .link-btn { white-space: nowrap; }
+
+/* ---------- personal model (F11) ---------- */
+/* Series colours: the dataviz reference palette's first three slots, validated for CVD in both modes. */
+:root { --pm-personal: #257de0; --pm-base: #f47230; --pm-average: #00b894; }
+@media (prefers-color-scheme: dark) { :root { --pm-personal: #338ced; --pm-base: #e76624; --pm-average: #00a888; } }
+.pm-verdict { margin: 0 0 2rem; }
+.pm-table { border-collapse: collapse; margin: 1rem 0 0.5rem; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.pm-table th { text-align: left; font-weight: 500; color: var(--muted); padding: 0 1.5rem 0.3rem 0; }
+.pm-table td { padding: 0.25rem 1.5rem 0.25rem 0; border-top: 1px solid var(--rule); }
+.pm-table td:last-child, .pm-table th:last-child { text-align: right; padding-right: 0; }
+.pm-swatch { display: inline-block; width: 0.9rem; height: 2px; margin-right: 0.5rem; vertical-align: middle; background: currentColor; }
+.pm-swatch.pm-personal { color: var(--pm-personal); }
+.pm-swatch.pm-base { color: var(--pm-base); }
+.pm-swatch.pm-average { color: var(--pm-average); }
+.pm-figure { margin: 0 0 2rem; }
+.pm-caption { font-size: var(--t-ui); margin: 0 0 0.4rem; }
+.pm-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; list-style: none; padding: 0; margin: 0 0 0.6rem; font-size: var(--t-small); color: var(--muted); }
+.pm-svg { width: 100%; height: auto; display: block; overflow: visible; cursor: crosshair; }
+.pm-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pm-tick, .pm-end { font: 400 12px var(--sans); fill: var(--muted); }
+.pm-end { fill: var(--ink); }
+.pm-cross { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pm-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pm-line.pm-personal { stroke: var(--pm-personal); }
+.pm-line.pm-base { stroke: var(--pm-base); }
+.pm-line.pm-average { stroke: var(--pm-average); }
+.pm-dot { stroke: var(--paper); stroke-width: 2; }
+.pm-dot.pm-personal { fill: var(--pm-personal); }
+.pm-dot.pm-base { fill: var(--pm-base); }
+.pm-dot.pm-average { fill: var(--pm-average); }
+.pm-axis { display: flex; justify-content: space-between; padding: 0.3rem 16.7% 0 4.7%; font-size: var(--t-small); color: var(--muted); }
+.pm-focus { min-height: 1.5rem; margin: 0.5rem 0 0; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.pm-hint { color: var(--muted); }
+.pm-entry { margin-top: -1.5rem; }

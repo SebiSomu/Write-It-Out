@@ -1,5 +1,6 @@
 /* Ink on cool paper. One accent, used for the caret, focus and the primary action. */
 :root {
+    color-scheme: light dark;  /* native controls (dropdowns, scrollbars) follow the theme */
     --paper: #f6f7f5;
     --paper-raised: #ffffff;
     --ink: #1e2a36;

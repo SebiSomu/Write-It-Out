@@ -113,6 +113,7 @@ export type Analysis =
             topics: EntryTopic[] | null;
             topic_overrides: Record<string, boolean>;
             about: { mood?: ModelAbout; emotions?: ModelAbout; topics?: ModelAbout };
+            personal: { valence: number; reads: string; base: number; labels: number } | null;
         }
     | { available: false; reason: string };
 
@@ -251,6 +252,44 @@ export interface Week {
     missing: number[];
 }
 
+export interface PersonalStep {
+    id: number;
+    created_at: string;
+    labels_before: number;
+    y: number;
+    base: number;
+    average: number | null;
+    personal: number | null;
+}
+
+export interface Personal {
+    available: boolean;
+    reason: string | null;
+    labels: number;
+    no_number: number;
+    usable_labels: number;
+    missing: number[];
+    min_fit: number;
+    min_use: number;
+    alpha: number;
+    features: string[];
+    coef: Record<string, number> | null;
+    intercept: number | null;
+    steps: PersonalStep[];
+    curve: { labels: number; base: number; average: number; personal: number }[];
+    summary: {
+        n: number;
+        mae_base: number;
+        mae_average: number;
+        mae_personal: number;
+        diff_vs_base: number;
+        ci_vs_base: [number, number] | null;
+        diff_vs_average: number;
+        ci_vs_average: [number, number] | null;
+    } | null;
+    used: boolean;
+}
+
 export class ApiError extends Error {
     constructor(public status: number, message: string) {
         super(message);
@@ -299,6 +338,7 @@ export const api = {
     timeline: () => request<Timeline>('/timeline'),
     people: () => request<PeopleData>('/people'),
     topics: () => request<TopicsData>('/topics'),
+    personal: () => request<Personal>('/personal'),
     week: (start: string | null, tzOffset: number) =>
         request<Week>(`/week?tz_offset=${tzOffset}${start ? `&start=${start}` : ''}`),
     fixTopic: (id: number, topic: string, present: boolean | null) =>

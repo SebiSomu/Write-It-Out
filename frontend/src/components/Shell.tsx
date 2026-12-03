@@ -30,7 +30,7 @@ export default function Shell(props: RouteSectionProps) {
     const loggedIn = () => session() === 'in';
 
     // "More" menu: closes on outside click, Escape and navigation.
-    const MORE = ['/week', '/people', '/feelings', '/settings'];
+    const MORE = ['/week', '/people', '/feelings', '/personal', '/settings'];
     const location = useLocation();
     const [more, setMore] = createSignal(false);
     const moreActive = () => MORE.some((p) => location.pathname.startsWith(p));
@@ -74,6 +74,7 @@ export default function Shell(props: RouteSectionProps) {
                                     <A href="/week">This week</A>
                                     <A href="/people">People & topics</A>
                                     <A href="/feelings">Feelings</A>
+                                    <A href="/personal">Personal model</A>
                                     <A href="/settings">Settings</A>
                                     <button onClick={logout} title={`Logged in as ${username()}`}>
                                         Log out

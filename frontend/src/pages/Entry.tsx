@@ -117,6 +117,15 @@ export default function EntryPage() {
                                             <Show when={r().models.mood}>
                                                 <MoodTrace body={e().body} sentences={scored()} devR={devR()} active={active()} setActive={setActive} />
                                             </Show>
+                                            <Show when={r().personal}>
+                                                {(p) => (
+                                                    <p class="mood-note pm-entry">
+                                                        Adjusted to the feelings you’ve named, this entry{' '}
+                                                        <strong>reads {p().reads}</strong>.{' '}
+                                                        <A href="/personal">About the personal model</A>
+                                                    </p>
+                                                )}
+                                            </Show>
                                         </>
                                     )}
                                 </Show>

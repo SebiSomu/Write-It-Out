@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, markers, people, vault, vocabulary, weekly
+from . import analysis, db, feelings, markers, people, personal, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -345,7 +345,8 @@ def entry_analysis(entry_id: int):
             result = analysis.get(con, entry_id, body)
             fixes = {r["topic"]: bool(r["present"]) for r in con.execute(
                 "SELECT topic, present FROM topic_overrides WHERE entry_id = ?", (entry_id,))}
-            return {"available": True, **result, "topic_overrides": fixes, "about": analysis.about()}
+            return {"available": True, **result, "topic_overrides": fixes, "about": analysis.about(),
+                    "personal": personal_reading(con, entry_id, result)}
         except analysis.Unavailable as e:
             return {"available": False, "reason": str(e)}
 
@@ -709,4 +710,75 @@ def week_reflection(start: str | None = Query(None, description="Any day of the 
         "markers": words_out,
         "prompt": weekly.prompt(mood, words_out, topics_out or [], summary(lowest) if lowest else None, name),
         "missing": [i for i in cached["missing"] if i in window],
+    }
+
+
+# ---------- F11: personalization ----------
+
+def personal_items(con) -> dict:
+    """Finished entries with a named feeling that has a lexicon valence, joined with their cached
+    mood analysis. `missing` lists labelled entries whose analysis isn't cached yet."""
+    out = {"items": [], "missing": [], "labels": 0, "no_number": 0, "reason": None}
+    rows = con.execute(
+        "SELECT e.id, e.body, e.created_at, f.valence FROM entries e JOIN feeling_labels f ON f.entry_id = e.id "
+        "WHERE e.status = 'done' ORDER BY e.created_at").fetchall()
+    out["labels"] = len(rows)
+    try:
+        models = analysis.current_models()
+    except analysis.Unavailable as e:
+        out["reason"] = str(e)
+        return out
+    if not models.get("mood"):
+        out["reason"] = "No mood model has been trained yet."
+        return out
+    for r in rows:
+        if r["valence"] is None:
+            out["no_number"] += 1
+            continue
+        if not r["body"].strip():
+            continue
+        hit = analysis.cached(con, r["id"], r["body"], models)
+        if hit is None:
+            out["missing"].append(r["id"])
+            continue
+        x = personal.features(hit)
+        if x is not None:
+            out["items"].append({"id": r["id"], "created_at": r["created_at"], "y": r["valence"], "x": x})
+    return out
+
+
+def personal_reading(con, entry_id: int, result: dict) -> dict | None:
+    """The personal model's reading of one entry, only once the model has earned it
+    (personal.usable). Fitted on every other labelled entry, so an entry's own label never
+    feeds its own reading."""
+    x = personal.features(result)
+    if x is None:
+        return None
+    got = personal_items(con)
+    if got["reason"] or not personal.usable(personal.evaluate(got["items"])["summary"]):
+        return None
+    others = [i for i in got["items"] if i["id"] != entry_id]
+    v = personal.Ridge([i["x"] for i in others], [i["y"] for i in others]).predict(x)
+    return {"valence": round(v, 3), "reads": personal.reads(v), "base": round(personal.base(x), 3),
+            "labels": len(others)}
+
+
+@app.get("/api/personal")
+def personal_model():
+    """F11: the prequential comparison of the mood model alone, your average label and the
+    personal model, and whether the app uses the personal model yet."""
+    with db.connect() as con:
+        got = personal_items(con)
+    ev = personal.evaluate(got["items"]) if not got["reason"] else {"steps": [], "curve": [], "summary": None}
+    fitted = personal.Ridge([i["x"] for i in got["items"]], [i["y"] for i in got["items"]]) \
+        if len(got["items"]) >= personal.MIN_FIT else None
+    return {
+        "available": got["reason"] is None, "reason": got["reason"],
+        "labels": got["labels"], "no_number": got["no_number"], "usable_labels": len(got["items"]),
+        "missing": got["missing"],
+        "min_fit": personal.MIN_FIT, "min_use": personal.MIN_USE, "alpha": personal.ALPHA,
+        "features": list(personal.FEATURES),
+        "coef": None if fitted is None else {k: round(c, 3) for k, c in zip(personal.FEATURES, fitted.coef)},
+        "intercept": None if fitted is None else round(fitted.intercept, 3),
+        **ev, "used": personal.usable(ev["summary"]),
     }
