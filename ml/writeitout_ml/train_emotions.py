@@ -33,7 +33,8 @@ def targets(batch: list[LabeledText], device: str) -> torch.Tensor:
 
 def train(model: EmotionClassifier, tokenizer, train_set: list[LabeledText], dev_set: list[LabeledText], *,
           epochs: int = 3, lr: float = 3e-5, batch_size: int = 32, warmup: float = 0.06, seed: int = 13,
-          device: str = "cpu", out_dir: Path | None = None, max_steps: int | None = None) -> dict:
+          device: str = "cpu", out_dir: Path | None = None, max_steps: int | None = None,
+          log_every: int = 25) -> dict:
     set_seed(seed)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
@@ -58,8 +59,14 @@ def train(model: EmotionClassifier, tokenizer, train_set: list[LabeledText], dev
             opt.step()
             sched.step()
             step += 1
+            if step % log_every == 0 or step == total:
+                spent = time.time() - started
+                eta = spent / step * (total - step)
+                print(f"epoch {epoch + 1}/{epochs}  step {step}/{total}  loss {loss.item():.4f}  "
+                      f"elapsed {spent / 60:.1f} min  left ~{eta / 60:.1f} min", flush=True)
             if max_steps and step >= max_steps:
                 break
+        print(f"epoch {epoch + 1}: scoring the dev split and tuning thresholds...", flush=True)
         probs = predict_proba(model, tokenizer, [e.text for e in dev_set], device=device)
         thresholds = tune_thresholds(probs, dev_set)
         dev = metrics([decide(p, EMOTIONS, thresholds) for p in probs], dev_set)
@@ -90,14 +97,17 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--max-length", type=int, default=64)
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--max-steps", type=int, default=None, help="stop early; for a quick test run")
     ap.add_argument("--out", type=Path, default=CHECKPOINTS_DIR / f"emotions-{date.today().isoformat()}")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    print(f"training on {device} with {torch.get_num_threads()} CPU threads", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(args.encoder)
     model = EmotionClassifier.from_pretrained_encoder(args.encoder, args.max_length)
     report = train(model, tokenizer, load_goemotions("train"), load_goemotions("dev"), epochs=args.epochs,
-                   lr=args.lr, batch_size=args.batch_size, seed=args.seed, device=device, out_dir=args.out)
+                   lr=args.lr, batch_size=args.batch_size, seed=args.seed, device=device, out_dir=args.out,
+                   max_steps=args.max_steps)
     print(json.dumps({"out": str(args.out), "best_dev_macro_f1": report["best_dev_macro_f1"]}, indent=2))
 
 

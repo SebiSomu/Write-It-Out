@@ -37,7 +37,8 @@ def dev_score(m: dict) -> float:
 
 def train(model: MoodRegressor, tokenizer, train_set: list[Example], dev_set: list[Example], *,
           epochs: int = 4, lr: float = 2e-5, batch_size: int = 32, warmup: float = 0.06,
-          seed: int = 13, device: str = "cpu", out_dir: Path | None = None, max_steps: int | None = None) -> dict:
+          seed: int = 13, device: str = "cpu", out_dir: Path | None = None, max_steps: int | None = None,
+          log_every: int = 25) -> dict:
     set_seed(seed)
     model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
@@ -64,8 +65,14 @@ def train(model: MoodRegressor, tokenizer, train_set: list[Example], dev_set: li
             opt.step()
             sched.step()
             step += 1
+            if step % log_every == 0 or step == total:
+                spent = time.time() - started
+                eta = spent / step * (total - step)
+                print(f"epoch {epoch + 1}/{epochs}  step {step}/{total}  loss {loss.item():.4f}  "
+                      f"elapsed {spent / 60:.1f} min  left ~{eta / 60:.1f} min", flush=True)
             if max_steps and step >= max_steps:
                 break
+        print(f"epoch {epoch + 1}: scoring the dev split...", flush=True)
         dev = metrics(predict(model, tokenizer, [e.text for e in dev_set], device=device), dev_set)
         history.append({"epoch": epoch + 1, "step": step, "train_loss_last": round(loss.item(), 4), "dev": dev})
         if out_dir is not None and (dev_score(dev) > best or not saved):
@@ -92,14 +99,17 @@ def main() -> None:
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--max-length", type=int, default=128)
     ap.add_argument("--seed", type=int, default=13)
+    ap.add_argument("--max-steps", type=int, default=None, help="stop early; for a quick test run")
     ap.add_argument("--out", type=Path, default=CHECKPOINTS_DIR / f"mood-{date.today().isoformat()}")
     args = ap.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    print(f"training on {device} with {torch.get_num_threads()} CPU threads", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(args.encoder)
     model = MoodRegressor.from_pretrained_encoder(args.encoder, args.max_length)
     report = train(model, tokenizer, load_emobank("train"), load_emobank("dev"), epochs=args.epochs, lr=args.lr,
-                   batch_size=args.batch_size, seed=args.seed, device=device, out_dir=args.out)
+                   batch_size=args.batch_size, seed=args.seed, device=device, out_dir=args.out,
+                   max_steps=args.max_steps)
     print(json.dumps({"out": str(args.out), "best_dev_mean_r": report["best_dev_mean_r"]}, indent=2))
 
 
