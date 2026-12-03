@@ -98,3 +98,39 @@ def load_eval_set_emotions(root: Path | None = None) -> list[LabeledText]:
                 raise ValueError(f"{r['sentence_id']}: not GoEmotions labels: {sorted(unknown)}")
             out.append(LabeledText(r["sentence_id"], r["text"], labels))
     return out
+
+
+# ---------- F8 topics: Lemotif ----------
+
+# Lemotif's 11 topics, in the dataset's column order (Li et al. 2020; github.com/xaliceli/lemotif).
+TOPICS = ("exercise", "family", "food", "friends", "god", "health", "love", "recreation", "school", "sleep", "work")
+
+
+def lemotif_split(text: str) -> str:
+    """Lemotif has no official split. This one is fixed by a hash of the text, so it never changes
+    and doesn't depend on row order: 70% train, 15% dev, 15% test.
+
+    Caveat: the paper describes up to 3 sub-entries per writer's entry, and rows carry no entry or
+    writer id, so sub-entries by the same person can fall into different splits."""
+    import hashlib
+    bucket = int(hashlib.sha1(text.strip().encode("utf-8")).hexdigest(), 16) % 100
+    return "train" if bucket < 70 else "dev" if bucket < 85 else "test"
+
+
+def load_lemotif_topics(split: str, root: Path | None = None) -> list[LabeledText]:
+    """Lemotif sub-entries with their topic. Each row has exactly one topic except 2 with none,
+    which are dropped."""
+    if split not in {"train", "dev", "test", "all"}:
+        raise ValueError(f"unknown split {split!r}")
+    path = (root or DATASETS_DIR) / "lemotif.csv"
+    out = []
+    with open(path, encoding="utf-8", newline="") as f:
+        for i, r in enumerate(csv.DictReader(f)):
+            text = r["Answer"].strip()
+            labels = tuple(t for t in TOPICS if r[f"Answer.t1.{t}.raw"] == "TRUE")
+            if not text or not labels:
+                continue
+            if split != "all" and lemotif_split(text) != split:
+                continue
+            out.append(LabeledText(f"L{i}", text, labels))
+    return out

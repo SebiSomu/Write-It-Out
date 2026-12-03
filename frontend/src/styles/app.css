@@ -24,7 +24,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
     transition: opacity 400ms var(--ease);
 }
 .wordmark { font: 500 1.0625rem/1 var(--serif); text-decoration: none; letter-spacing: -0.01em; }
-.nav { display: flex; gap: 1.25rem; margin-left: auto; }
+.nav { display: flex; gap: 1.1rem; margin-left: auto; }
+.nav a, .nav-btn, .wordmark { white-space: nowrap; }
 .nav a { color: var(--muted); text-decoration: none; padding: 0.25rem 0; border-bottom: 1px solid transparent; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--ink); }
@@ -278,7 +279,7 @@ main {
 .timeline-chart + .timeline-focus { margin-top: 1rem; }
 
 /* Narrow screens: the nav wraps under the wordmark instead of running off the edge. */
-@media (max-width: 600px) {
+@media (max-width: 760px) {
     .topbar { flex-wrap: wrap; row-gap: 0.6rem; }
     .nav { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 0.4rem 1rem; }
 }
@@ -308,3 +309,28 @@ main {
 .people-hidden { margin: 0 0 2rem; color: var(--muted); font-size: var(--t-ui); }
 .people-hidden h2 { font: 500 var(--t-ui)/1.3 var(--sans); margin: 0 0 0.35rem; color: var(--ink); }
 .people-hidden p { margin: 0; }
+
+/* ---------- topics (F8) ---------- */
+.topics { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin: -1rem 0 2rem; font-size: var(--t-ui); }
+.topics-label, .topics-none, .topics-removed { color: var(--muted); }
+.topic-chips { display: contents; list-style: none; }
+.topic-chip {
+    display: inline-flex; align-items: center; gap: 0.1rem;
+    border: 1px solid var(--rule); border-radius: 999px; padding: 0.05rem 0.25rem 0.05rem 0.7rem;
+}
+.topic-name { font: italic 400 var(--t-body)/1.5 var(--serif); cursor: default; }
+.topic-name[tabindex] { cursor: help; }
+.topic-x {
+    border: 0; background: none; cursor: pointer; color: var(--muted);
+    width: 1.6rem; height: 1.6rem; border-radius: 999px; font-size: 1rem; line-height: 1;
+}
+.topic-x:hover { color: var(--ink); background: var(--selection); }
+.topic-add {
+    border: 1px dashed var(--rule); border-radius: 999px; background: transparent; color: var(--muted);
+    padding: 0.2rem 0.6rem; cursor: pointer;
+}
+.topic-add:hover { color: var(--ink); border-color: var(--muted); }
+.topics .notice { flex-basis: 100%; margin: 0; }
+.section-title { font: 400 var(--t-title)/1.15 var(--serif); margin: 1rem 0 1rem; }
+.topics-section { margin: 0 0 2.5rem; }
+.section-title + .lede { margin-top: 0; }

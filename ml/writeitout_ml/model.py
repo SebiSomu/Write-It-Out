@@ -60,7 +60,7 @@ class EncoderModel(nn.Module):
         """Returns (model, tokenizer, meta) for any saved EncoderModel."""
         model_dir = Path(model_dir)
         meta = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
-        cls = {"mood": MoodRegressor, "emotions": EmotionClassifier}[meta.get("kind", "mood")]
+        cls = {"mood": MoodRegressor, "emotions": EmotionClassifier, "topics": TopicClassifier}[meta.get("kind", "mood")]
         model = cls(AutoModel.from_pretrained(model_dir / "encoder"), meta["max_length"], meta["encoder"])
         model.head.load_state_dict(torch.load(model_dir / "head.pt", map_location=device))
         if isinstance(model, EmotionClassifier) and "thresholds" in meta:
@@ -99,6 +99,24 @@ class EmotionClassifier(EncoderModel):
         return {**super().meta(), "labels": self.labels, "thresholds": [round(t, 3) for t in self.thresholds]}
 
 
+class TopicClassifier(EncoderModel):
+    """F8: one of Lemotif's 11 topics per text (softmax). Entry-level thresholds live in model.json."""
+    kind = "topics"
+
+    def __init__(self, encoder: nn.Module, max_length: int = 128, encoder_name: str = DEFAULT_ENCODER):
+        from .data import TOPICS
+        self.labels = list(TOPICS)
+        self.n_out = len(self.labels)
+        super().__init__(encoder, max_length, encoder_name)
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        """[batch, 11] logits; apply softmax for probabilities."""
+        return self.head_output(input_ids, attention_mask)
+
+    def meta(self) -> dict:
+        return {**super().meta(), "labels": self.labels}
+
+
 # Kept for code written against the first version of this module.
 load = EncoderModel.load
 
@@ -134,3 +152,12 @@ def decide(probs: list[float], labels: list[str], thresholds: list[float]) -> li
     example has at least one label)."""
     chosen = [l for l, p, t in zip(labels, probs, thresholds) if p >= t]
     return chosen or [labels[max(range(len(probs)), key=probs.__getitem__)]]
+
+
+@torch.no_grad()
+def predict_softmax(model: TopicClassifier, tokenizer, texts: list[str], batch_size: int = 32, device: str = "cpu") -> list[list[float]]:
+    """Topic probabilities per text (11, in TOPICS order, summing to 1)."""
+    out: list[list[float]] = []
+    for batch in _batches(model, tokenizer, texts, batch_size, device):
+        out.extend(torch.softmax(model(batch["input_ids"], batch["attention_mask"]), dim=-1).cpu().tolist())
+    return out

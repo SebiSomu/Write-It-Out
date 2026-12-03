@@ -1,5 +1,6 @@
 import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import EntryTopics from '../components/EntryTopics';
 import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
@@ -9,10 +10,20 @@ export default function EntryPage() {
     const navigate = useNavigate();
     const [entry] = createResource(() => Number(params.id), api.get);
     const [feeling] = createResource(() => Number(params.id), api.getFeeling);
-    const [analysis] = createResource(() => (entry()?.status === 'done' ? Number(params.id) : false), api.analysis);
+    const [analysis, { refetch: reanalyse }] = createResource(() => (entry()?.status === 'done' ? Number(params.id) : false), api.analysis);
     // Reading a resource that failed throws, so everything below reads it through this.
-    const ready = () => (analysis.state === 'ready' ? analysis() : undefined);
+    // 'refreshing' keeps the last result on screen while a topic correction reloads it.
+    const ready = () => (analysis.state === 'ready' || analysis.state === 'refreshing' ? analysis() : undefined);
+    const ok = () => {
+        const a = ready();
+        return a && a.available ? a : undefined;
+    };
+    const off = () => {
+        const a = ready();
+        return a && !a.available ? a : undefined;
+    };
     const [active, setActive] = createSignal<number | null>(null);
+    const [range, setRange] = createSignal<{ start: number; end: number } | null>(null);
     const [confirming, setConfirming] = createSignal(false);
 
     // Sentences the mood model scored, so the text and the trace can point at each other.
@@ -22,14 +33,14 @@ export default function EntryPage() {
     });
     const segments = createMemo(() => {
         const body = entry()?.body ?? '';
-        const out: { text: string; i: number | null }[] = [];
+        const out: { text: string; i: number | null; start: number; end: number }[] = [];
         let pos = 0;
         scored().forEach((s, i) => {
-            if (s.start > pos) out.push({ text: body.slice(pos, s.start), i: null });
-            out.push({ text: body.slice(s.start, s.end), i });
+            if (s.start > pos) out.push({ text: body.slice(pos, s.start), i: null, start: pos, end: s.start });
+            out.push({ text: body.slice(s.start, s.end), i, start: s.start, end: s.end });
             pos = s.end;
         });
-        if (pos < body.length) out.push({ text: body.slice(pos), i: null });
+        if (pos < body.length) out.push({ text: body.slice(pos), i: null, start: pos, end: body.length });
         return out;
     });
     const devR = () => {
@@ -63,7 +74,11 @@ export default function EntryPage() {
                                     ) : (
                                         <span
                                             class="sentence"
-                                            classList={{ 'is-active': active() === seg.i }}
+                                            classList={{
+                                                'is-active':
+                                                    active() === seg.i ||
+                                                    (range() !== null && seg.start >= range()!.start && seg.end <= range()!.end),
+                                            }}
                                             onMouseEnter={() => setActive(seg.i)}
                                             onMouseLeave={() => setActive(null)}
                                         >
@@ -82,20 +97,31 @@ export default function EntryPage() {
                         </Show>
                         <Show when={e().status === 'done'}>
                             <Show
-                                when={!analysis.loading}
+                                when={analysis.state !== 'pending' && analysis.state !== 'unresolved'}
                                 fallback={<p class="mood-note mood-pending">Reading the entry for mood…</p>}
                             >
-                                <Show when={ready()}>
-                                    {(a) => {
-                                        const r = a();
-                                        return r.available ? (
-                                            <Show when={r.models.mood}>
+                                <Show when={ok()}>
+                                    {(r) => (
+                                        <>
+                                            <Show when={r().topics}>
+                                                {(found) => (
+                                                    <EntryTopics
+                                                        entryId={e().id}
+                                                        found={found()}
+                                                        overrides={r().topic_overrides}
+                                                        highlight={setRange}
+                                                        changed={() => void reanalyse()}
+                                                    />
+                                                )}
+                                            </Show>
+                                            <Show when={r().models.mood}>
                                                 <MoodTrace body={e().body} sentences={scored()} devR={devR()} active={active()} setActive={setActive} />
                                             </Show>
-                                        ) : (
-                                            <p class="mood-note">No mood trace: {r.reason}</p>
-                                        );
-                                    }}
+                                        </>
+                                    )}
+                                </Show>
+                                <Show when={off()}>
+                                    {(r) => <p class="mood-note">No mood trace: {r().reason}</p>}
                                 </Show>
                                 <Show when={analysis.error}>
                                     <p class="mood-note">No mood trace: {analysis.error?.message}</p>

@@ -95,3 +95,11 @@ def test_about_reads_model_json(tmp_path, monkeypatch):
     mod, _ = fake_inference(tmp_path, {"mood": "mood-1"})
     use(monkeypatch, mod)
     assert analysis.about()["mood"]["dev"]["valence"]["pearson_r"] == 0.678
+
+
+def test_topic_corrections_win():
+    final_topics = analysis.final_topics
+    found = [{"topic": "work"}, {"topic": "health"}]
+    assert final_topics(found, {}) == {"work", "health"}
+    assert final_topics(found, {"health": False, "food": True}) == {"work", "food"}
+    assert final_topics([], {"sleep": False}) == set()

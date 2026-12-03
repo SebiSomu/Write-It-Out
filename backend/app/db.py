@@ -61,6 +61,15 @@ CREATE TABLE IF NOT EXISTS people (
     hidden       INTEGER NOT NULL DEFAULT 0
 );
 
+-- F8 topics: the writer's corrections to the model's topics for an entry.
+-- present = 1 adds a topic the model missed; present = 0 removes one it got wrong.
+CREATE TABLE IF NOT EXISTS topic_overrides (
+    entry_id    INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+    topic       TEXT    NOT NULL,
+    present     INTEGER NOT NULL CHECK (present IN (0, 1)),
+    PRIMARY KEY (entry_id, topic)
+);
+
 -- Small per-account settings, e.g. the first name used for the own-name marker (F7).
 CREATE TABLE IF NOT EXISTS profile (
     key    TEXT PRIMARY KEY,

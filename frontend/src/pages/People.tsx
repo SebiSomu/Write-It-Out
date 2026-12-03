@@ -1,6 +1,7 @@
 import { A } from '@solidjs/router';
 import { createEffect, createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
-import { api, type Person } from '../lib/api';
+import { api, type PersonMood, type TopicGroup } from '../lib/api';
+import { topicName, TopicTitle } from '../lib/topics';
 import { plural } from '../lib/dates';
 
 /*
@@ -12,8 +13,9 @@ import { plural } from '../lib/dates';
 const dayMonth = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
 const fmt = (x: number) => (x > 0 ? '+' : '') + x.toFixed(2);
 
-function MoodLine(props: { person: Person; minN: number }) {
-    const m = () => props.person.mood;
+function MoodLine(props: { name: string; mood: PersonMood | null; minN: number; them?: string }) {
+    const m = () => props.mood;
+    const them = () => props.them ?? 'them';
     return (
         <Show when={m()}>
             {(mood) => (
@@ -21,13 +23,13 @@ function MoodLine(props: { person: Person; minN: number }) {
                     <Match when={!mood().tested}>
                         <p class="person-mood is-quiet">
                             {mood().n_with < props.minN
-                                ? `Comparing needs at least ${props.minN} read entries mentioning them; there ${mood().n_with === 1 ? 'is' : 'are'} ${mood().n_with}.`
-                                : `Comparing needs at least ${props.minN} read entries without them; there ${mood().n_without === 1 ? 'is' : 'are'} ${mood().n_without}.`}
+                                ? `Comparing needs at least ${props.minN} read entries ${props.them ? 'about it' : 'mentioning them'}; there ${mood().n_with === 1 ? 'is' : 'are'} ${mood().n_with}.`
+                                : `Comparing needs at least ${props.minN} read entries without ${them()}; there ${mood().n_without === 1 ? 'is' : 'are'} ${mood().n_without}.`}
                         </p>
                     </Match>
                     <Match when={mood().clear}>
                         <p class="person-mood">
-                            Entries mentioning {props.person.name} read{' '}
+                            Entries {props.them ? 'about' : 'mentioning'} {props.name} read{' '}
                             <strong>{mood().diff! > 0 ? 'more pleasant' : 'less pleasant'}</strong> than your other entries.
                             <span class="person-stats">
                                 Difference {fmt(mood().diff!)} on the 1–5 scale (95% interval {fmt(mood().ci![0])} to{' '}
@@ -48,6 +50,7 @@ function MoodLine(props: { person: Person; minN: number }) {
 
 export default function People() {
     const [data, { refetch }] = createResource(api.people);
+    const [topics, { refetch: refetchTopics }] = createResource(api.topics);
     const [busy, setBusy] = createSignal(false);
     const [error, setError] = createSignal('');
     const [progress, setProgress] = createSignal<{ done: number; total: number } | null>(null);
@@ -91,7 +94,7 @@ export default function People() {
             }
             if (!alive) return;
             setProgress(null);
-            await refetch();
+            await Promise.all([refetch(), refetchTopics()]);
             filling = false;
         })();
     });
@@ -111,7 +114,7 @@ export default function People() {
 
     return (
         <>
-            <h1 class="page-title">People</h1>
+            <h1 class="page-title">People & topics</h1>
             <Switch>
                 <Match when={data.error}>
                     <p class="notice">{data.error.message}</p>
@@ -125,10 +128,12 @@ export default function People() {
                         <A href="/" class="btn btn-primary">Start writing</A>
                     </div>
                     <Hidden data={ok()!} busy={busy()} act={act} />
+                    <Topics data={topics.state === 'ready' || topics.state === 'refreshing' ? topics() : undefined} />
                 </Match>
                 <Match when={ok()}>
                     {(d) => (
                         <>
+                            <h2 class="section-title">People</h2>
                             <p class="lede">
                                 Names found in your finished entries. If one is wrong, merge two names for the same
                                 person or mark it as not a person.
@@ -161,7 +166,7 @@ export default function People() {
                                                 </span>
                                             </div>
                                             <Show when={d().mood_available}>
-                                                <MoodLine person={p} minN={d().min_n} />
+                                                <MoodLine name={p.name} mood={p.mood} minN={d().min_n} />
                                             </Show>
                                             <Show when={p.merged.length}>
                                                 <p class="person-merged">
@@ -231,6 +236,8 @@ export default function People() {
 
                             <Hidden data={d()} busy={busy()} act={act} />
 
+                            <Topics data={topics.state === 'ready' || topics.state === 'refreshing' ? topics() : undefined} />
+
                             <details class="mood-about">
                                 <summary>How this is worked out</summary>
                                 <p>
@@ -245,6 +252,12 @@ export default function People() {
                                     shuffle test says it's unlikely to be chance, after correcting for comparing many
                                     people at once (Benjamini–Hochberg). It describes the wording of your entries, not
                                     the person, and it can't say why.
+                                </p>
+                                <p>
+                                    Topics are Lemotif's 11 everyday topics. A model trained on Lemotif's short diary
+                                    texts reads each entry two sentences at a time and keeps the topics it is fairly
+                                    sure of. You can add or remove topics on any entry; your changes count here.
+                                    Topics are compared the same way as people, corrected separately.
                                 </p>
                             </details>
                         </>
@@ -274,6 +287,62 @@ function Hidden(props: { data: { hidden: { key: string; name: string }[] }; busy
                     </For>
                 </p>
             </section>
+        </Show>
+    );
+}
+
+function Topics(props: { data: import('../lib/api').TopicsData | undefined }) {
+    return (
+        <Show when={props.data}>
+            {(d) => {
+                const t = d();
+                return t.available ? (
+                    <section class="topics-section" aria-labelledby="topics-title">
+                        <h2 id="topics-title" class="section-title">Topics</h2>
+                        <Show
+                            when={t.topics.length}
+                            fallback={<p class="mood-note">No topics found in your read entries yet.</p>}
+                        >
+                            <ul class="people">
+                                <For each={t.topics}>
+                                    {(g: TopicGroup) => (
+                                        <li class="person">
+                                            <div class="person-head">
+                                                <h3 class="person-name">{TopicTitle(g.topic)}</h3>
+                                                <span class="meta">
+                                                    {plural(g.count, 'entry')}
+                                                    {g.last ? `, last on ${dayMonth(g.last)}` : ''}
+                                                </span>
+                                            </div>
+                                            <Show when={t.mood_available}>
+                                                <MoodLine name={topicName(g.topic)} mood={g.mood} minN={t.min_n} them="it" />
+                                            </Show>
+                                            <details class="person-entries">
+                                                <summary>Entries</summary>
+                                                <ul>
+                                                    <For each={g.entries}>
+                                                        {(e) => (
+                                                            <li>
+                                                                <A href={`/entries/${e.id}`}>{e.title || 'Untitled'}</A>{' '}
+                                                                <span class="meta">{dayMonth(e.created_at)}</span>
+                                                            </li>
+                                                        )}
+                                                    </For>
+                                                </ul>
+                                            </details>
+                                        </li>
+                                    )}
+                                </For>
+                            </ul>
+                        </Show>
+                    </section>
+                ) : (
+                    <section class="topics-section">
+                        <h2 class="section-title">Topics</h2>
+                        <p class="mood-note">No topics: {t.reason}</p>
+                    </section>
+                );
+            }}
         </Show>
     );
 }

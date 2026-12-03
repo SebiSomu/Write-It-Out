@@ -206,13 +206,15 @@ def export_all():
         rows = con.execute("SELECT * FROM entries ORDER BY created_at").fetchall()
         labels = {r["entry_id"]: dict(r) for r in con.execute("SELECT * FROM feeling_labels")}
         corrections = [dict(r) for r in con.execute("SELECT key, merged_into, hidden FROM people")]
+        topic_fixes = [dict(r) for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides")]
     entries = []
     for r in rows:
         e = dict(r)
         label = labels.get(r["id"])
         e["feeling"] = {k: label[k] for k in ("word", "source", "valence", "arousal", "created_at")} if label else None
         entries.append(e)
-    return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections}
+    return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections,
+            "topic_corrections": topic_fixes}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -225,6 +227,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM mentions")
         con.execute("DELETE FROM people_scans")
         con.execute("DELETE FROM people")
+        con.execute("DELETE FROM topic_overrides")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -339,7 +342,10 @@ def entry_analysis(entry_id: int):
     with db.connect() as con:
         body = get_row(con, entry_id)["body"]
         try:
-            return {"available": True, **analysis.get(con, entry_id, body), "about": analysis.about()}
+            result = analysis.get(con, entry_id, body)
+            fixes = {r["topic"]: bool(r["present"]) for r in con.execute(
+                "SELECT topic, present FROM topic_overrides WHERE entry_id = ?", (entry_id,))}
+            return {"available": True, **result, "topic_overrides": fixes, "about": analysis.about()}
         except analysis.Unavailable as e:
             return {"available": False, "reason": str(e)}
 
@@ -428,6 +434,33 @@ def canonical(k: str, merged: dict[str, str]) -> str:
     return k
 
 
+def cached_analyses(con) -> dict:
+    """Mood and topics of every finished entry, from cached analyses only. `missing` lists the
+    entries whose analysis is absent or stale; pages request those one by one and reload."""
+    out = {"valence": {}, "topics": {}, "missing": [], "reason": None, "models": {}}
+    try:
+        models = analysis.current_models()
+    except analysis.Unavailable as e:
+        out["reason"] = str(e)
+        return out
+    out["models"] = models
+    overrides: dict[int, dict[str, bool]] = {}
+    for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides"):
+        overrides.setdefault(r["entry_id"], {})[r["topic"]] = bool(r["present"])
+    for r in con.execute("SELECT id, body FROM entries WHERE status = 'done'"):
+        if not r["body"].strip():
+            continue
+        hit = analysis.cached(con, r["id"], r["body"], models)
+        if hit is None:
+            out["missing"].append(r["id"])
+            continue
+        if hit.get("entry"):
+            out["valence"][r["id"]] = hit["entry"]["valence"]
+        if hit.get("topics") is not None:
+            out["topics"][r["id"]] = analysis.final_topics(hit["topics"], overrides.get(r["id"], {}))
+    return out
+
+
 @app.get("/api/people")
 def list_people():
     with db.connect() as con:
@@ -442,21 +475,10 @@ def list_people():
         done = [dict(r) for r in con.execute("SELECT id, title, body, created_at FROM entries WHERE status = 'done'")]
 
         # Mood per entry, from cached analyses only (the page asks for the missing ones).
-        valence, missing, mood_reason = {}, [], None
-        try:
-            models = analysis.current_models()
-            if not models.get("mood"):
-                raise analysis.Unavailable("No mood model has been trained yet.")
-            for r in con.execute("SELECT id, body FROM entries WHERE status = 'done'"):
-                if not r["body"].strip():
-                    continue
-                hit = analysis.cached(con, r["id"], r["body"], models)
-                if hit is None:
-                    missing.append(r["id"])
-                elif hit.get("entry"):
-                    valence[r["id"]] = hit["entry"]["valence"]
-        except analysis.Unavailable as e:
-            mood_reason = str(e)
+        cached_all = cached_analyses(con)
+        valence, missing, mood_reason = cached_all["valence"], cached_all["missing"], cached_all["reason"]
+        if mood_reason is None and not cached_all["models"].get("mood"):
+            mood_reason = "No mood model has been trained yet."
 
     groups: dict[str, dict] = {}
     for r in rows:
@@ -534,3 +556,59 @@ def hide_person(data: PersonHidden):
     with db.connect() as con:
         _set_person(con, people.key(data.key), hidden=1 if data.hidden else 0)
     return Response(status_code=204)
+
+
+# ---------- F8: topics ----------
+
+# Lemotif's topics (writeitout_ml.data.TOPICS), repeated here so corrections can be checked
+# without importing the ML package.
+TOPICS = ("exercise", "family", "food", "friends", "god", "health", "love", "recreation", "school", "sleep", "work")
+
+
+class TopicFix(BaseModel):
+    topic: str
+    present: bool | None  # None removes the correction
+
+
+@app.put("/api/entries/{entry_id}/topics", status_code=204)
+def fix_topic(entry_id: int, data: TopicFix):
+    """Add a topic the model missed, remove one it got wrong, or undo either."""
+    if data.topic not in TOPICS:
+        raise HTTPException(422, f"Unknown topic. Use one of: {', '.join(TOPICS)}")
+    with db.connect() as con:
+        get_row(con, entry_id)
+        if data.present is None:
+            con.execute("DELETE FROM topic_overrides WHERE entry_id = ? AND topic = ?", (entry_id, data.topic))
+        else:
+            con.execute("INSERT INTO topic_overrides (entry_id, topic, present) VALUES (?, ?, ?) "
+                        "ON CONFLICT (entry_id, topic) DO UPDATE SET present = excluded.present",
+                        (entry_id, data.topic, int(data.present)))
+    return Response(status_code=204)
+
+
+@app.get("/api/topics")
+def list_topics():
+    """Each topic's finished entries (model topics + corrections) and the same mood comparison
+    as for people: entries on the topic vs. all other analysed entries."""
+    with db.connect() as con:
+        c = cached_analyses(con)
+        done = {r["id"]: dict(r) for r in con.execute(
+            "SELECT id, title, created_at FROM entries WHERE status = 'done'")}
+    if c["reason"]:
+        return {"available": False, "reason": c["reason"]}
+    if not c["models"].get("topics"):
+        return {"available": False, "reason": "No topic model has been trained yet. See ml/README.md."}
+    groups: dict[str, set[int]] = {}
+    for eid, ts in c["topics"].items():
+        for t in ts:
+            groups.setdefault(t, set()).add(eid)
+    stats = people.compare(groups, c["valence"]) if c["valence"] else {}
+    out = []
+    for t, ids in groups.items():
+        entries = sorted((done[i] for i in ids if i in done), key=lambda e: e["created_at"], reverse=True)
+        out.append({"topic": t, "count": len(entries), "last": entries[0]["created_at"] if entries else None,
+                    "entries": entries, "mood": stats.get(t)})
+    out.sort(key=lambda x: (-x["count"], x["topic"]))
+    return {"available": True, "model": c["models"]["topics"], "min_n": people.MIN_N,
+            "mood_available": bool(c["valence"]) or bool(c["models"].get("mood")),
+            "analysed": len(c["topics"]), "missing": c["missing"], "topics": out}

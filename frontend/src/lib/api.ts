@@ -95,14 +95,24 @@ interface ModelAbout {
     dev: Record<string, unknown> | null;
 }
 
+export interface EntryTopic {
+    topic: string;
+    score: number;
+    threshold: number;
+    start: number;
+    end: number;
+}
+
 export type Analysis =
     | {
             available: true;
-            models: { mood: string | null; emotions: string | null };
+            models: { mood: string | null; emotions: string | null; topics: string | null };
             sentences: AnalyzedSentence[];
             entry: { valence: number; arousal: number } | null;
             shift: { valence: number; arousal: number } | null;
-            about: { mood?: ModelAbout; emotions?: ModelAbout };
+            topics: EntryTopic[] | null;
+            topic_overrides: Record<string, boolean>;
+            about: { mood?: ModelAbout; emotions?: ModelAbout; topics?: ModelAbout };
         }
     | { available: false; reason: string };
 
@@ -159,6 +169,26 @@ export type PeopleData =
         }
     | { available: false; reason: string };
 
+export interface TopicGroup {
+    topic: string;
+    count: number;
+    last: string | null;
+    entries: { id: number; title: string; created_at: string }[];
+    mood: PersonMood | null;
+}
+
+export type TopicsData =
+    | {
+            available: true;
+            model: string;
+            min_n: number;
+            mood_available: boolean;
+            analysed: number;
+            missing: number[];
+            topics: TopicGroup[];
+        }
+    | { available: false; reason: string };
+
 export class ApiError extends Error {
     constructor(public status: number, message: string) {
         super(message);
@@ -206,6 +236,9 @@ export const api = {
     analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
     timeline: () => request<Timeline>('/timeline'),
     people: () => request<PeopleData>('/people'),
+    topics: () => request<TopicsData>('/topics'),
+    fixTopic: (id: number, topic: string, present: boolean | null) =>
+        request<void>(`/entries/${id}/topics`, { method: 'PUT', body: JSON.stringify({ topic, present }) }),
     mergePerson: (key: string, into: string) => request<void>('/people/merge', { method: 'POST', body: JSON.stringify({ key, into }) }),
     unmergePerson: (key: string) => request<void>('/people/unmerge', { method: 'POST', body: JSON.stringify({ key }) }),
     hidePerson: (key: string, hidden: boolean) => request<void>('/people/hidden', { method: 'POST', body: JSON.stringify({ key, hidden }) }),

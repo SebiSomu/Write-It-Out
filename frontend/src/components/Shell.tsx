@@ -39,7 +39,7 @@ export default function Shell(props: RouteSectionProps) {
                         <A href="/" end>Write</A>
                         <A href="/entries">Entries</A>
                         <A href="/timeline">Timeline</A>
-                        <A href="/people">People</A>
+                        <A href="/people">People & topics</A>
                         <A href="/feelings">Feelings</A>
                         <A href="/settings">Settings</A>
                         <button class="nav-btn" onClick={logout} title={`Logged in as ${username()}`}>

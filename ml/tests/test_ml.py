@@ -85,9 +85,10 @@ def test_train_save_load_analyze(tiny, csvs, tmp_path, monkeypatch):
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
     text = "I woke up late. Then it rained!\nStill, the walk home helped."
     res = inference.analyze(text)
-    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None} and len(res["sentences"]) == 3
+    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None, "topics": None} and len(res["sentences"]) == 3
     assert "emotions" not in res["sentences"][0]  # untrained model reported as null, not filled in
     assert all(1 <= s["valence"] <= 5 for s in res["sentences"]) and res["shift"] is not None
     assert inference.analyze("")["sentences"] == []
@@ -97,6 +98,7 @@ def test_no_model_is_a_clear_error(tmp_path, monkeypatch):
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", tmp_path)
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
     with pytest.raises(inference.ModelNotTrained):
         inference.analyze("Hello.")
 
@@ -176,8 +178,9 @@ def test_emotions_train_save_load_analyze(tiny, goemo, tmp_path, monkeypatch):
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
     res = inference.analyze("Happy day. Sad day.")
-    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01"} and res["entry"] is None
+    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01", "topics": None} and res["entry"] is None
     assert all(s["emotions"] and all(e["label"] in EMOTIONS for e in s["emotions"]) for s in res["sentences"])
 
 
@@ -185,3 +188,97 @@ def test_emotions_train_save_load_analyze(tiny, goemo, tmp_path, monkeypatch):
 def test_real_goemotions_and_eval_labels():
     assert [len(data.load_goemotions(s)) for s in ("train", "dev", "test")] == [43410, 5426, 5427]
     assert len(data.load_eval_set_emotions()) == 388
+
+
+# ---------- F8 topics ----------
+
+from writeitout_ml import topics, train_topics
+from writeitout_ml.data import TOPICS, load_lemotif_topics
+from writeitout_ml.model import TopicClassifier, predict_softmax
+
+
+@pytest.fixture
+def lemotif(tmp_path):
+    cols = ["Answer"] + [f"Answer.t1.{t}.raw" for t in TOPICS]
+    rows = []
+    samples = {"sleep": "i woke up late. tired day.", "exercise": "the walk home helped. calm day.",
+               "work": "okay day. still the walk.", "family": "happy day. i woke up."}
+    for i in range(60):
+        t = list(samples)[i % 4]
+        rows.append([f"{samples[t]} {i}"] + ["TRUE" if x == t else "FALSE" for x in TOPICS])
+    rows.append(["no topic here"] + ["FALSE"] * len(TOPICS))
+    with open(tmp_path / "lemotif.csv", "w", encoding="utf-8") as f:
+        f.write(",".join(cols) + "\n")
+        for r in rows:
+            f.write(",".join(r) + "\n")
+    return tmp_path
+
+
+def test_lemotif_split_is_stable_and_complete(lemotif):
+    parts = [load_lemotif_topics(s, root=lemotif) for s in ("train", "dev", "test")]
+    assert sum(map(len, parts)) == 60  # the row without a topic is dropped
+    assert len({e.id for p in parts for e in p}) == 60
+    assert data.lemotif_split("same text") == data.lemotif_split("  same text ")
+
+
+def test_set_metrics_and_pseudo_entries():
+    m = topics.set_metrics([{"work"}, {"sleep", "food"}], [{"work"}, {"sleep"}])
+    assert m["per_topic"]["work"]["f1"] == 1.0 and m["per_topic"]["food"]["precision"] == 0.0
+    rows = [data.LabeledText(str(i), f"Text {i}.", (TOPICS[i % 3],)) for i in range(7)]
+    pe = topics.pseudo_entries(rows)
+    assert len(pe) == 2 and pe[0][1] == {TOPICS[0], TOPICS[1], TOPICS[2]}
+
+
+def test_windows_cover_the_text():
+    text = "One. Two. Three. Four."
+    assert topics.windows(text) == [(0, 9), (5, 16), (10, 22)]
+    assert topics.windows("Only one.") == [(0, 9)] and topics.windows("  ") == []
+
+
+def test_tfidf_train_save_load(lemotif, tmp_path, monkeypatch):
+    monkeypatch.setattr(topics, "load_lemotif_topics", lambda s: load_lemotif_topics(s, root=lemotif))
+    m = topics.TfidfTopics.fit(load_lemotif_topics("train", root=lemotif), load_lemotif_topics("dev", root=lemotif))
+    m.thresholds, dev_f1 = topics.tune_on_dev(m)
+    out = tmp_path / "checkpoints" / "topics-tfidf-2026-01-01"
+    m.save(out, extra={"dev_entry_macro_f1": dev_f1})
+    loaded = topics.load(out)
+    p = loaded.predict_proba(["i woke up late. tired day."])[0]
+    assert len(p) == len(TOPICS) and abs(sum(p) - 1) < 1e-6 and TOPICS[p.index(max(p))] == "sleep"
+    assert len(loaded.thresholds) == len(TOPICS)
+
+
+def test_topics_encoder_train_and_analyze(tiny, lemotif, tmp_path, monkeypatch):
+    monkeypatch.setattr(topics, "load_lemotif_topics", lambda s: load_lemotif_topics(s, root=lemotif))
+    _, tok = tiny
+    model = TopicClassifier.from_config(tiny[0].encoder.config, max_length=32)
+    out = tmp_path / "checkpoints" / "topics-2026-01-01"
+    report = train_topics.train(model, tok, load_lemotif_topics("train", root=lemotif),
+                                load_lemotif_topics("dev", root=lemotif), epochs=1, batch_size=8, lr=1e-3, out_dir=out)
+    assert len(report["entry_thresholds"]) == len(TOPICS)
+    loaded, ltok, meta = EncoderModel.load(out)
+    assert isinstance(loaded, TopicClassifier) and meta["labels"] == list(TOPICS) and "dev_entry_macro_f1" in meta
+    p = predict_softmax(loaded, ltok, ["happy day"])[0]
+    assert len(p) == len(TOPICS) and abs(sum(p) - 1) < 1e-4
+
+    monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
+    for k in ("MOOD", "EMOTIONS", "TOPICS"):
+        monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
+    inference._load_topics.cache_clear()
+    res = inference.analyze("I woke up late. Tired day. The walk home helped.")
+    assert res["models"]["topics"] == "topics-2026-01-01" and isinstance(res["topics"], list)
+    for t in res["topics"]:
+        assert t["topic"] in TOPICS and t["score"] >= t["threshold"] and 0 <= t["start"] < t["end"]
+
+
+def test_topic_model_choice_uses_dev_score(tmp_path, monkeypatch):
+    for name, f1 in (("topics-2026-01-01", 0.7), ("topics-tfidf-2026-01-02", 0.6)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "model.json").write_text(json.dumps({"kind": "topics", "dev_entry_macro_f1": f1}))
+    monkeypatch.setattr(inference, "CHECKPOINTS_DIR", tmp_path)
+    monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
+    assert inference.model_dir("topics").name == "topics-2026-01-01"
+
+
+@pytest.mark.skipif(not (paths.DATASETS_DIR / "lemotif.csv").exists(), reason="real datasets not present")
+def test_real_lemotif_split_sizes():
+    assert [len(load_lemotif_topics(s)) for s in ("train", "dev", "test")] == [1043, 214, 214]

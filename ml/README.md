@@ -1,6 +1,6 @@
 # writeitout_ml
 
-The models behind Write It Out. So far: **mood (F3)**, valence and arousal for every sentence on a 1–5 scale, and **emotion categories (F5)**, the 27 GoEmotions emotions + neutral per sentence.
+The models behind Write It Out: **mood (F3)**, valence and arousal for every sentence on a 1–5 scale; **emotion categories (F5)**, the 27 GoEmotions emotions + neutral per sentence; and **topics (F8)**, Lemotif's 11 everyday topics per entry.
 
 ## Layout
 
@@ -13,6 +13,8 @@ The models behind Write It Out. So far: **mood (F3)**, valence and arousal for e
 | `train_emotions.py` | Emotions: fine-tuning on GoEmotions train; per-label thresholds and the best epoch chosen on dev. |
 | `evaluate.py` | Mood: Pearson r, MAE and RMSE per dimension; a mean baseline. |
 | `emotions_eval.py` | Emotions: macro-F1, micro-F1, exact match, per-label P/R/F1; an always-`neutral` baseline. |
+| `topics.py` | Topics: Lemotif loader split, TF-IDF + logistic-regression model, entry windows, pseudo-entry evaluation, `train-tfidf` / `evaluate` commands. |
+| `train_topics.py` | Topics: distilroberta fine-tuning on Lemotif train; best epoch on dev; entry thresholds on dev pseudo-entries. |
 | `inference.py` | `analyze(text)` runs whichever models are trained: per-sentence mood and emotions with offsets, entry average, first-to-last shift. An untrained model is reported as `null`. |
 
 ## Setup
@@ -69,6 +71,36 @@ endpoint returns `available: false` with the reason, and the entry page shows th
 The entry page draws valence per sentence on a fixed 2.0–4.0 band (EmoBank train 1st–99th
 percentile) with no numbers, and calls a change only when the first and last thirds differ by
 at least 0.2 (about the dev valence MAE).
+
+## Topics (F8)
+
+Data: Lemotif (MIT), 1,471 sub-entries with exactly one of 11 topics each (2 rows with none are
+dropped). No official split, so a fixed hash split: 1,043 train, 214 dev, 214 test. Rows carry no
+writer or entry id, so sub-entries by the same writer can land in different splits. "school"
+has 15 / 2 / 2 examples; its scores mean little.
+
+Entries can be about several topics, so the app classifies 2-sentence windows and keeps every
+topic whose best window clears that topic's threshold. Checked on **pseudo-entries**: test
+sub-entries joined 3 at a time (Lemotif's own entries had up to 3 sub-entries). Thresholds are
+tuned on dev pseudo-entries. When both a TF-IDF and an encoder checkpoint exist, the app uses
+the one with the higher dev pseudo-entry macro-F1 (`WIO_TOPICS_MODEL` overrides).
+
+```
+python -m writeitout_ml.topics train-tfidf                       # ~15 s
+python -m writeitout_ml.train_topics                             # encoder, minutes on CPU
+python -m writeitout_ml.topics evaluate --model majority --on lemotif-test
+python -m writeitout_ml.topics evaluate --model checkpoints/topics-YYYY-MM-DD --on lemotif-entries
+```
+
+| Model | Sub-entry accuracy | Sub-entry macro-F1 | Pseudo-entry macro-F1 |
+|---|---|---|---|
+| Always the most frequent topic | 0.173 | 0.027 | 0.050 |
+| TF-IDF + logistic regression | 0.668 | 0.583 | 0.630 |
+| distilroberta (not trained yet) | | | |
+
+Test sets are small (214 sub-entries, 71 pseudo-entries), so differences of a few points are noise.
+Weak topics for TF-IDF: love (0.32), recreation (0.36), school (2 test examples). On a few
+real-style entries it missed "faith" in a church entry and "school" in an exam entry.
 
 ## Baseline (no training)
 

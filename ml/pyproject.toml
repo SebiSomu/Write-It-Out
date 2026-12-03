@@ -1,7 +1,7 @@
 [project]
 name = "writeitout-ml"
 version = "0.1.0"
-description = "Models behind Write It Out: mood (valence/arousal) per sentence, more to come."
+description = "Models behind Write It Out: mood, emotions and topics."
 requires-python = ">=3.10"
 dependencies = [
     "torch>=2.2",
@@ -9,6 +9,7 @@ dependencies = [
     "pysbd>=0.3.4",
     "numpy>=1.26",
     "scipy>=1.11",
+    "scikit-learn>=1.4",
 ]
 
 [project.optional-dependencies]

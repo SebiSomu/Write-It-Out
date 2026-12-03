@@ -95,3 +95,9 @@ def about() -> dict:
         out[kind] = {"name": d.name, "trained_on": meta.get("trained_on"), "epoch": meta.get("epoch"),
                      "dev": meta.get("dev")}
     return out
+
+
+def final_topics(model_topics: list[dict], overrides: dict[str, bool]) -> set[str]:
+    """The model's topics with the writer's corrections applied; corrections win."""
+    found = {t["topic"] for t in model_topics}
+    return {t for t in found | set(overrides) if overrides.get(t, t in found)}
