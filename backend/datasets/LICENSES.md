@@ -8,6 +8,7 @@ Read from each repo's own LICENSE/README (files in `raw/`). This is a factual su
 | GoEmotions | **None stated for the data.** Repo is Apache-2.0; the README has no dataset license. Text is Reddit comments; README warns of bias and problematic content. | README, repo root | Treat as research-use until the authors say otherwise. Ask via the repo issues if the trained model will ever be distributed. |
 | Lemotif | MIT | LICENSE | Permissive; keep the copyright notice. |
 | Cognitive Reframing (Thinking Trap + reframes) | **CC BY-NC-ND 4.0** | LICENSE.md | Non-commercial only. **No sharing of adapted material.** Our `thinking_traps.csv` is a reshaped copy (jsonl → csv), so don't publish it; publish `convert.py` + the repo link instead. `cognitive_reframing.csv` is an unchanged copy (attribution required). |
+| Therapist Q&A (annotated + raw) | **Not stated** | Kaggle page | Treat as private research data until the licence is confirmed: don't commit the CSVs or publish derived data. |
 | Real World Worry | GPL-3.0 | LICENSE | Copyleft. Fine for private research use. If you distribute the data or derived material, the GPL terms apply. |
 | NRC VAD v2 (not obtained) | Non-commercial, research/educational use (project page) | saifmohammad.com/WebPages/nrc-vad.html | Fine for this project if it stays non-commercial; blocks a paid product. |
 

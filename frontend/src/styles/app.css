@@ -414,3 +414,16 @@ main {
 .safety a { color: var(--ink); font-weight: 500; }
 .safety-quiet { color: var(--muted); font-size: var(--t-ui); }
 .feel .safety { margin-bottom: 2rem; }
+
+/* ---------- thinking patterns (F6, experimental) ---------- */
+.patterns { margin: 0 0 2.5rem; }
+.patterns-tag { font: 400 var(--t-small)/1 var(--sans); color: var(--muted); margin-left: 0.35rem; }
+.patterns-lede { margin-bottom: 1rem; }
+.pattern-list { list-style: none; padding: 0; margin: 0 0 0.75rem; }
+.pattern { padding: 0.75rem 0; border-top: 1px solid var(--rule); max-width: 38rem; }
+.pattern:last-child { border-bottom: 1px solid var(--rule); }
+.pattern p { margin: 0 0 0.3rem; }
+.pattern-quote { font: italic 400 var(--t-body)/1.5 var(--serif); }
+.pattern-name { font-size: var(--t-ui); }
+.pattern-about { color: var(--muted); }
+.pattern .link-btn { font-size: var(--t-small); }

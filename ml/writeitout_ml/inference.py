@@ -6,6 +6,8 @@ Runs every model that has been trained and reports which ones ran:
   help pick between nearby feeling words; they are never shown as a verdict on their own.
 - topics (F8): Lemotif topics for the whole entry, each with its score and the window of
   sentences that scored highest (see topics.py).
+- patterns (F6, experimental): thinking patterns per sentence, only those above their
+  high-precision threshold (see patterns.py). Patterns with no threshold are never reported.
 
 A model that isn't trained is reported as null, never filled in.
 """
@@ -16,7 +18,7 @@ from pathlib import Path
 from .paths import CHECKPOINTS_DIR
 from .segment import sentences
 
-KINDS = ("mood", "emotions", "topics")
+KINDS = ("mood", "emotions", "topics", "patterns")
 
 
 class ModelNotTrained(RuntimeError):
@@ -29,13 +31,14 @@ def model_dir(kind: str) -> Path | None:
     if env:
         return Path(env)
     found = sorted(CHECKPOINTS_DIR.glob(f"{kind}-*/model.json"))
-    if kind == "topics" and found:
-        # Two kinds of topic model can coexist (TF-IDF and fine-tuned encoder): use the one that
-        # did best on dev pseudo-entries, never a test score. Ties go to the newer one.
+    if kind in ("topics", "patterns") and found:
+        # Two kinds of model can coexist (TF-IDF and fine-tuned encoder): use the one that did best
+        # on dev (topics: dev pseudo-entry macro-F1; patterns: dev macro AP), never a test score.
         import json
         def dev(p):
             try:
-                return float(json.loads(p.read_text(encoding="utf-8")).get("dev_entry_macro_f1") or -1)
+                meta = json.loads(p.read_text(encoding="utf-8"))
+                return float(meta.get("dev_entry_macro_f1") or meta.get("dev_macro_ap") or -1)
             except (OSError, ValueError):
                 return -1.0
         return max(found, key=lambda p: (dev(p), p.stat().st_mtime)).parent
@@ -56,6 +59,12 @@ def _load_topics(path: str):
     return topics.load(Path(path))
 
 
+@lru_cache(maxsize=2)
+def _load_patterns(path: str):
+    from . import patterns
+    return patterns.load(Path(path))
+
+
 @lru_cache(maxsize=4)
 def _load(path: str):
     from .model import EncoderModel
@@ -63,10 +72,11 @@ def _load(path: str):
 
 
 def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None = None,
-            topics_dir: Path | None = None) -> dict:
+            topics_dir: Path | None = None, patterns_dir: Path | None = None) -> dict:
     dirs = {"mood": Path(mood_dir) if mood_dir else model_dir("mood"),
             "emotions": Path(emotions_dir) if emotions_dir else model_dir("emotions"),
-            "topics": Path(topics_dir) if topics_dir else model_dir("topics")}
+            "topics": Path(topics_dir) if topics_dir else model_dir("topics"),
+            "patterns": Path(patterns_dir) if patterns_dir else model_dir("patterns")}
     if not any(dirs.values()):
         raise ModelNotTrained(
             f"No trained models in {CHECKPOINTS_DIR}. Train with `python -m writeitout_ml.train` "
@@ -75,7 +85,7 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
     spans = sentences(text)
     rows = [{"start": s.start, "end": s.end} for s in spans]
     result = {"models": {k: (d.name if d else None) for k, d in dirs.items()}, "sentences": rows,
-              "entry": None, "shift": None, "topics": None}
+              "entry": None, "shift": None, "topics": None, "patterns": None}
     if not spans:
         return result
     texts = [s.text for s in spans]
@@ -111,4 +121,14 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
             result["topics"] = sorted(chosen, key=lambda c: -c["score"])
         else:
             result["topics"] = []
+    if dirs["patterns"]:
+        from .patterns import LABELS
+        pm = _load_patterns(str(dirs["patterns"]))
+        found = []
+        for row, probs in zip(rows, pm.predict_proba(texts)):
+            for lab, p, th in zip(LABELS, probs, pm.thresholds):
+                if th is not None and p >= th:
+                    found.append({"pattern": lab, "p": round(p, 3), "threshold": th,
+                                  "start": row["start"], "end": row["end"]})
+        result["patterns"] = found
     return result

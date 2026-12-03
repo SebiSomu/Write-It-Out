@@ -56,3 +56,14 @@ def test_ordinary_entries_are_untouched(client):
     a = client.get(f"/api/entries/{i}/analysis").json()
     assert a["available"] is True and a["safety_overridden"] is False
     assert client.get(f"/api/entries/{i}/safety").json() == {"flagged": False, "held": False}
+
+
+def test_pattern_dismissal_roundtrip(client):
+    i = make(client, "I always ruin everything. Then dinner.")
+    body = {"pattern": "overgeneralization", "start": 0, "end": 25, "dismissed": True}
+    assert client.put(f"/api/entries/{i}/patterns", json=body).status_code == 204
+    a = client.get(f"/api/entries/{i}/analysis").json()
+    assert a["pattern_dismissed"] == [{"pattern": "overgeneralization", "start": 0, "end": 25}]
+    assert client.put(f"/api/entries/{i}/patterns", json=body | {"dismissed": False}).status_code == 204
+    assert client.get(f"/api/entries/{i}/analysis").json()["pattern_dismissed"] == []
+    assert client.put(f"/api/entries/{i}/patterns", json=body | {"pattern": "nope"}).status_code == 422

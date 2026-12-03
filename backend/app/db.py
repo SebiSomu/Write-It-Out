@@ -34,6 +34,16 @@ CREATE TABLE IF NOT EXISTS safety_overrides (
     text_hash   TEXT    NOT NULL
 );
 
+-- F6 (experimental): thinking patterns the writer said don't fit. Kept per sentence span, so an
+-- edit that moves the sentence shows the pattern again.
+CREATE TABLE IF NOT EXISTS pattern_dismissals (
+    entry_id    INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+    pattern     TEXT    NOT NULL,
+    start_char  INTEGER NOT NULL,
+    end_char    INTEGER NOT NULL,
+    PRIMARY KEY (entry_id, pattern, start_char, end_char)
+);
+
 -- F3/F5: cached model output for an entry. Recomputed when the text or the models change.
 CREATE TABLE IF NOT EXISTS analyses (
     entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,

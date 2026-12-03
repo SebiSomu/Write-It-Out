@@ -1,5 +1,6 @@
 """Tests run offline with a tiny randomly initialised BERT. They check the plumbing,
 not model quality: a random model's predictions mean nothing."""
+import csv
 import json
 from pathlib import Path
 
@@ -88,7 +89,7 @@ def test_train_save_load_analyze(tiny, csvs, tmp_path, monkeypatch):
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
     text = "I woke up late. Then it rained!\nStill, the walk home helped."
     res = inference.analyze(text)
-    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None, "topics": None} and len(res["sentences"]) == 3
+    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None, "topics": None, "patterns": None} and len(res["sentences"]) == 3
     assert "emotions" not in res["sentences"][0]  # untrained model reported as null, not filled in
     assert all(1 <= s["valence"] <= 5 for s in res["sentences"]) and res["shift"] is not None
     assert inference.analyze("")["sentences"] == []
@@ -180,7 +181,7 @@ def test_emotions_train_save_load_analyze(tiny, goemo, tmp_path, monkeypatch):
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
     res = inference.analyze("Happy day. Sad day.")
-    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01", "topics": None} and res["entry"] is None
+    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01", "topics": None, "patterns": None} and res["entry"] is None
     assert all(s["emotions"] and all(e["label"] in EMOTIONS for e in s["emotions"]) for s in res["sentences"])
 
 
@@ -261,7 +262,7 @@ def test_topics_encoder_train_and_analyze(tiny, lemotif, tmp_path, monkeypatch):
     assert len(p) == len(TOPICS) and abs(sum(p) - 1) < 1e-4
 
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
-    for k in ("MOOD", "EMOTIONS", "TOPICS"):
+    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS"):
         monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
     inference._load_topics.cache_clear()
     res = inference.analyze("I woke up late. Tired day. The walk home helped.")
@@ -282,3 +283,99 @@ def test_topic_model_choice_uses_dev_score(tmp_path, monkeypatch):
 @pytest.mark.skipif(not (paths.DATASETS_DIR / "lemotif.csv").exists(), reason="real datasets not present")
 def test_real_lemotif_split_sizes():
     assert [len(load_lemotif_topics(s)) for s in ("train", "dev", "test")] == [1043, 214, 214]
+
+
+# ---------- F6 thinking patterns ----------
+
+from writeitout_ml import patterns as pat  # noqa: E402
+from writeitout_ml import train_patterns  # noqa: E402
+from writeitout_ml.model import PatternClassifier  # noqa: E402
+
+
+@pytest.fixture
+def pattern_data(tmp_path):
+    rows = []
+    for i in range(60):
+        q = f"I woke up late. It rained all day. I always ruin everything {i}. The walk home helped."
+        rows.append({"Id_Number": str(i), "Patient Question": q,
+                     "Distorted part": f"I always ruin everything {i}." if i % 2 else "",
+                     "Dominant Distortion": "Overgeneralization" if i % 2 else "No Distortion",
+                     "Secondary Distortion (Optional)": "Labeling" if i % 4 == 1 else ""})
+    with open(tmp_path / "Annotated_data.csv", "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    with open(tmp_path / "thinking_traps.csv", "w", encoding="utf-8", newline="") as f:
+        f.write("thought,thinking_trap\nI always fail,Overgeneralizing\nI always fail,Labeling\n"
+                "They hate me,Mind reading\nI feel sad,Negative feeling or emotion\nNice day,Not distorted\n"
+                "Mixed one,Labeling\nMixed one,Not distorted\n")
+    with open(tmp_path / "cognitive_reframing.csv", "w", encoding="utf-8", newline="") as f:
+        f.write('situation,thought,reframe,thinking_traps_addressed\ns,It is all my fault,r,"personalizing,blaming"\n'
+                "s,I'm worse than everyone,r,comparing and despairing\n")
+    return tmp_path
+
+
+def test_pattern_loaders_and_mapping(pattern_data):
+    units = [u for s in ("train", "dev", "test") for u in pat.load_tqa(s, root=pattern_data)]
+    assert len({u.group for u in units}) == 60          # every question lands in exactly one split
+    marked = [u for u in units if u.labels]
+    assert marked and all(u.text.startswith("I always ruin") for u in marked)
+    assert any(u.labels == {"overgeneralization", "labeling"} for u in marked)
+    assert all(not u.labels for u in units if not u.text.startswith("I always ruin"))
+    # Split by question: no question id appears in two splits.
+    seen = {}
+    for s in ("train", "dev", "test"):
+        for u in pat.load_tqa(s, root=pattern_data):
+            assert seen.setdefault(u.group, s) == s
+
+    tt = {u.text: u.labels for u in pat.load_thinking_trap(root=pattern_data)}
+    assert tt["I always fail"] == {"overgeneralization", "labeling"}
+    assert tt["They hate me"] == {"mind_reading"}
+    assert tt["Nice day"] == set()
+    assert tt["It is all my fault"] == {"personalization"}
+    assert "I feel sad" not in tt and "I'm worse than everyone" not in tt   # no counterpart label
+    assert "Mixed one" not in tt                                             # distorted and not
+
+
+def test_precision_thresholds_switch_off_unreachable_patterns():
+    units = [pat.Unit(str(i), str(i), "x", {"labeling"} if i < 10 else set()) for i in range(40)]
+    good = [[0.0] * 4 + [0.9 if i < 10 else 0.1] + [0.0] * 5 for i in range(40)]
+    th = pat.precision_thresholds(good, units)
+    assert th[4] is not None and all(t is None for j, t in enumerate(th) if j != 4)
+    m = pat.metrics(good, units, th)
+    assert m["per_pattern"]["labeling"]["precision"] == 1.0 and m["detection"]["kappa"] == 1.0
+    noisy = [[0.5] * 10 for _ in range(40)]
+    assert pat.precision_thresholds(noisy, units)[4] is None
+
+
+def test_kappa():
+    assert pat.kappa([True, False, True, False], [True, False, True, False]) == 1.0
+    assert abs(pat.kappa([True, True, False, False], [True, False, True, False])) < 1e-9
+
+
+def test_patterns_tfidf_and_encoder_end_to_end(tiny, pattern_data, tmp_path, monkeypatch):
+    monkeypatch.setattr(pat, "DATASETS_DIR", pattern_data)
+    train, dev = pat.load_tqa("train", root=pattern_data), pat.load_tqa("dev", root=pattern_data)
+    m = pat.TfidfPatterns.fit(train, dev)
+    m.thresholds = pat.precision_thresholds(m.predict_proba([u.text for u in dev]), dev, min_hits=1)
+    out = tmp_path / "checkpoints" / "patterns-tfidf-2026-01-01"
+    m.save(out)
+    loaded = pat.load(out)
+    assert len(loaded.predict_proba(["I always ruin everything."])[0]) == len(pat.LABELS)
+
+    _, tok = tiny
+    enc = PatternClassifier.from_config(tiny[0].encoder.config, max_length=32)
+    eout = tmp_path / "checkpoints" / "patterns-2026-01-02"
+    report = train_patterns.train(enc, tok, train, dev, epochs=1, batch_size=8, lr=1e-3, out_dir=eout)
+    assert report["best_epoch"] == 1
+    model, _, meta = EncoderModel.load(eout)
+    assert isinstance(model, PatternClassifier) and len(meta["thresholds"]) == len(pat.LABELS)
+
+    monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
+    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS"):
+        monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
+    inference._load_patterns.cache_clear()
+    res = inference.analyze("I woke up late. I always ruin everything. The walk home helped.")
+    assert res["models"]["patterns"] in ("patterns-tfidf-2026-01-01", "patterns-2026-01-02")
+    for p in res["patterns"]:
+        assert p["pattern"] in pat.LABELS and p["p"] >= p["threshold"] and p["start"] < p["end"]

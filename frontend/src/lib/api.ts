@@ -103,10 +103,18 @@ export interface EntryTopic {
     end: number;
 }
 
+export interface EntryPattern {
+    pattern: string;
+    p: number;
+    threshold: number;
+    start: number;
+    end: number;
+}
+
 export type Analysis =
     | {
             available: true;
-            models: { mood: string | null; emotions: string | null; topics: string | null };
+            models: { mood: string | null; emotions: string | null; topics: string | null; patterns?: string | null };
             sentences: AnalyzedSentence[];
             entry: { valence: number; arousal: number } | null;
             shift: { valence: number; arousal: number } | null;
@@ -115,6 +123,8 @@ export type Analysis =
             about: { mood?: ModelAbout; emotions?: ModelAbout; topics?: ModelAbout };
             personal: { valence: number; reads: string; base: number; labels: number } | null;
             safety_overridden: boolean;
+            patterns?: EntryPattern[] | null;
+            pattern_dismissed: { pattern: string; start: number; end: number }[];
         }
     | { available: false; reason: string; safety?: boolean };
 
@@ -340,6 +350,8 @@ export const api = {
     people: () => request<PeopleData>('/people'),
     topics: () => request<TopicsData>('/topics'),
     personal: () => request<Personal>('/personal'),
+    fixPattern: (id: number, pattern: string, start: number, end: number, dismissed: boolean) =>
+        request<void>(`/entries/${id}/patterns`, { method: 'PUT', body: JSON.stringify({ pattern, start, end, dismissed }) }),
     safety: (id: number) => request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`),
     setSafety: (id: number, analyse: boolean) =>
         request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`, { method: 'PUT', body: JSON.stringify({ analyse }) }),

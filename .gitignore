@@ -92,3 +92,7 @@ backend/datasets/nrc-vad/
 # trained models (large; may inherit dataset licence terms)
 ml/checkpoints/
 IMPROVEMENTS.md
+backend/datasets/Psych_data.csv
+backend/datasets/Annotated_data.csv
+backend/datasets/Therapist_responses.csv
+backend/datasets/README.md

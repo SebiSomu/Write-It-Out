@@ -207,6 +207,7 @@ def export_all():
         labels = {r["entry_id"]: dict(r) for r in con.execute("SELECT * FROM feeling_labels")}
         corrections = [dict(r) for r in con.execute("SELECT key, merged_into, hidden FROM people")]
         topic_fixes = [dict(r) for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides")]
+        pattern_fixes = [dict(r) for r in con.execute("SELECT entry_id, pattern, start_char, end_char FROM pattern_dismissals")]
     entries = []
     for r in rows:
         e = dict(r)
@@ -214,7 +215,7 @@ def export_all():
         e["feeling"] = {k: label[k] for k in ("word", "source", "valence", "arousal", "created_at")} if label else None
         entries.append(e)
     return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections,
-            "topic_corrections": topic_fixes}
+            "topic_corrections": topic_fixes, "pattern_dismissals": pattern_fixes}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -229,6 +230,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM people")
         con.execute("DELETE FROM topic_overrides")
         con.execute("DELETE FROM safety_overrides")
+        con.execute("DELETE FROM pattern_dismissals")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -396,7 +398,10 @@ def entry_analysis(entry_id: int):
             result = analysis.get(con, entry_id, body)
             fixes = {r["topic"]: bool(r["present"]) for r in con.execute(
                 "SELECT topic, present FROM topic_overrides WHERE entry_id = ?", (entry_id,))}
-            return {"available": True, **result, "topic_overrides": fixes, "about": analysis.about(),
+            dismissed = [{"pattern": r["pattern"], "start": r["start_char"], "end": r["end_char"]} for r in con.execute(
+                "SELECT pattern, start_char, end_char FROM pattern_dismissals WHERE entry_id = ?", (entry_id,))]
+            return {"available": True, **result, "topic_overrides": fixes, "pattern_dismissed": dismissed,
+                    "about": analysis.about(),
                     "personal": personal_reading(con, entry_id, result), "safety_overridden": state["flagged"]}
         except analysis.Unavailable as e:
             return {"available": False, "reason": str(e)}
@@ -846,3 +851,32 @@ def personal_model():
         "intercept": None if fitted is None else round(fitted.intercept, 3),
         **ev, "used": personal.usable(ev["summary"]),
     }
+
+
+# ---------- F6: thinking patterns (experimental) ----------
+
+PATTERNS = ("all_or_nothing", "overgeneralization", "mental_filter", "should", "labeling",
+            "personalization", "magnification", "emotional_reasoning", "mind_reading", "fortune_telling")
+
+
+class PatternFix(BaseModel):
+    pattern: str
+    start: int
+    end: int
+    dismissed: bool
+
+
+@app.put("/api/entries/{entry_id}/patterns", status_code=204)
+def fix_pattern(entry_id: int, data: PatternFix):
+    """'Doesn't fit' for one pattern on one sentence, or undo it. Kept as data for later evaluation."""
+    if data.pattern not in PATTERNS:
+        raise HTTPException(422, "Unknown pattern")
+    with db.connect() as con:
+        get_row(con, entry_id)
+        if data.dismissed:
+            con.execute("INSERT OR IGNORE INTO pattern_dismissals (entry_id, pattern, start_char, end_char) "
+                        "VALUES (?, ?, ?, ?)", (entry_id, data.pattern, data.start, data.end))
+        else:
+            con.execute("DELETE FROM pattern_dismissals WHERE entry_id = ? AND pattern = ? AND start_char = ? "
+                        "AND end_char = ?", (entry_id, data.pattern, data.start, data.end))
+    return Response(status_code=204)

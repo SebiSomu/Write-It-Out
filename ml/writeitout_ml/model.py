@@ -60,11 +60,14 @@ class EncoderModel(nn.Module):
         """Returns (model, tokenizer, meta) for any saved EncoderModel."""
         model_dir = Path(model_dir)
         meta = json.loads((model_dir / "model.json").read_text(encoding="utf-8"))
-        cls = {"mood": MoodRegressor, "emotions": EmotionClassifier, "topics": TopicClassifier}[meta.get("kind", "mood")]
+        cls = {"mood": MoodRegressor, "emotions": EmotionClassifier, "topics": TopicClassifier,
+               "patterns": PatternClassifier}[meta.get("kind", "mood")]
         model = cls(AutoModel.from_pretrained(model_dir / "encoder"), meta["max_length"], meta["encoder"])
         model.head.load_state_dict(torch.load(model_dir / "head.pt", map_location=device))
         if isinstance(model, EmotionClassifier) and "thresholds" in meta:
             model.thresholds = [float(t) for t in meta["thresholds"]]
+        if isinstance(model, PatternClassifier) and "thresholds" in meta:
+            model.thresholds = [None if t is None else float(t) for t in meta["thresholds"]]
         tokenizer = AutoTokenizer.from_pretrained(model_dir / "encoder")
         return model.to(device).eval(), tokenizer, meta
 
@@ -115,6 +118,25 @@ class TopicClassifier(EncoderModel):
 
     def meta(self) -> dict:
         return {**super().meta(), "labels": self.labels}
+
+
+class PatternClassifier(EncoderModel):
+    """F6: 10 thinking patterns per sentence, independent sigmoids. Thresholds (tuned on dev for
+    precision; None = pattern switched off) live in model.json."""
+    kind = "patterns"
+
+    def __init__(self, encoder: nn.Module, max_length: int = 64, encoder_name: str = DEFAULT_ENCODER):
+        from .patterns import LABELS
+        self.labels = list(LABELS)
+        self.n_out = len(self.labels)
+        super().__init__(encoder, max_length, encoder_name)
+        self.thresholds: list[float | None] = [None] * self.n_out
+
+    def forward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor) -> torch.Tensor:
+        return self.head_output(input_ids, attention_mask)
+
+    def meta(self) -> dict:
+        return {**super().meta(), "labels": self.labels, "thresholds": self.thresholds}
 
 
 # Kept for code written against the first version of this module.

@@ -2,6 +2,7 @@ import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import EntryTopics from '../components/EntryTopics';
 import SafetyNote from '../components/SafetyNote';
+import EntryPatterns from '../components/EntryPatterns';
 import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
@@ -117,6 +118,18 @@ export default function EntryPage() {
                                             </Show>
                                             <Show when={r().models.mood}>
                                                 <MoodTrace body={e().body} sentences={scored()} devR={devR()} active={active()} setActive={setActive} />
+                                            </Show>
+                                            <Show when={r().patterns}>
+                                                {(found) => (
+                                                    <EntryPatterns
+                                                        entryId={e().id}
+                                                        body={e().body}
+                                                        found={found()}
+                                                        dismissed={r().pattern_dismissed}
+                                                        highlight={setRange}
+                                                        changed={() => reanalyse()}
+                                                    />
+                                                )}
                                             </Show>
                                             <Show when={r().safety_overridden}>
                                                 <p class="mood-note">

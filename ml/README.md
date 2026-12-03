@@ -14,6 +14,8 @@ The models behind Write It Out: **mood (F3)**, valence and arousal for every sen
 | `evaluate.py` | Mood: Pearson r, MAE and RMSE per dimension; a mean baseline. |
 | `emotions_eval.py` | Emotions: macro-F1, micro-F1, exact match, per-label P/R/F1; an always-`neutral` baseline. |
 | `topics.py` | Topics: Lemotif loader split, TF-IDF + logistic-regression model, entry windows, pseudo-entry evaluation, `train-tfidf` / `evaluate` commands. |
+| `patterns.py` | Thinking patterns (F6): Therapist Q&A + Thinking Trap loaders, label mapping, TF-IDF model, precision thresholds, `train-tfidf` / `evaluate` commands. |
+| `train_patterns.py` | Thinking patterns: distilroberta multi-label fine-tuning on Q&A sentences; best epoch by dev macro AP. |
 | `train_topics.py` | Topics: distilroberta fine-tuning on Lemotif train; best epoch on dev; entry thresholds on dev pseudo-entries. |
 | `inference.py` | `analyze(text)` runs whichever models are trained: per-sentence mood and emotions with offsets, entry average, first-to-last shift. An untrained model is reported as `null`. |
 
@@ -104,6 +106,51 @@ Weak topics for distilroberta (pseudo-entry F1): school (0.57, but only 2 exampl
 love (0.58), friends (0.67, recall 0.58). Strongest: sleep, work, food. Exact topic-set match on
 pseudo-entries is 0.38, so a full set is often missed by one topic. With TF-IDF, on a few
 real-style entries it missed "faith" in a church entry and "school" in an exam entry.
+
+## Thinking patterns (F6, experimental)
+
+`patterns.py`, `train_patterns.py`. Ten Burns-style patterns per sentence.
+
+- **Train / dev / in-dataset test:** Therapist Q&A annotated by Shreevastava & Foltz (2021),
+  `backend/datasets/Annotated_data.csv` (2,530 patient questions). Sentences inside the part the
+  annotators marked get the question's dominant (+ secondary) pattern; all other sentences count as
+  "no pattern". Split 70/15/15 by question id: 16,045 / 3,082 / 3,551 sentences, about 1 in 9 marked.
+  14 questions whose marked part couldn't be matched to sentences are left out.
+- **Cross-dataset test:** Thinking Trap (Sharma et al. 2023), 908 thoughts after mapping its labels onto
+  the 10 patterns (`THINKING_TRAP_MAP`). Never used for training or tuning.
+- **Shown in the app** only above a per-pattern threshold tuned on dev for precision ≥ 0.8 (with ≥ 5
+  dev hits). A pattern that never gets there is switched off.
+
+```
+python -m writeitout_ml.patterns train-tfidf                # seconds
+python -m writeitout_ml.train_patterns                      # encoder, ~1–2 h on CPU
+python -m writeitout_ml.patterns evaluate --model checkpoints/patterns-YYYY-MM-DD --on tqa-test
+python -m writeitout_ml.patterns evaluate --model checkpoints/patterns-YYYY-MM-DD --on tqa-questions
+python -m writeitout_ml.patterns evaluate --model checkpoints/patterns-YYYY-MM-DD --on thinking-trap
+```
+
+Threshold-free scores. Detection AP ranks sentences by "any pattern" (compare with the base rate);
+type top-1 is, among truly distorted units, how often the highest-scoring pattern is a gold one
+(chance 0.10); macro AP averages per-pattern average precision.
+
+| Test set | Model | Detection AP (base rate) | Type top-1 | Macro AP |
+|---|---|---|---|---|
+| Q&A sentences (in-dataset) | most frequent pattern | 0.120 (0.110) | 0.256 | 0.019 |
+| | TF-IDF + logistic regression | 0.211 | 0.292 | 0.058 |
+| | distilroberta (not trained yet) | | | |
+| Q&A whole questions | most frequent pattern | 0.698 (0.643) | 0.179 | 0.099 |
+| | TF-IDF | 0.823 | 0.258 | 0.177 |
+| | distilroberta | | | |
+| Thinking Trap (cross-dataset) | most frequent pattern | 0.950 (0.913) | 0.194 | 0.168 |
+| | TF-IDF | 0.909 | 0.380 | 0.270 |
+| | distilroberta | | | |
+
+What this says so far: TF-IDF tells the **type** apart above chance on both datasets (0.38 top-1 on
+Thinking Trap against 0.19 for the most frequent pattern), but its **detection** doesn't transfer:
+on Thinking Trap it ranks distorted thoughts no better than the base rate. 91% of Thinking Trap
+thoughts are distorted, so detection there is a weak test anyway. No pattern reaches 0.8 precision on
+dev, so the TF-IDF model shows nothing in the app. Both datasets have low annotator agreement
+(Shreevastava & Foltz report it; Sharma et al. 2025 discuss it), so expect modest ceilings.
 
 ## Baseline (no training)
 
