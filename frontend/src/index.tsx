@@ -17,18 +17,18 @@ import Feelings from './pages/Feelings';
 import Timeline from './pages/Timeline';
 
 render(
-  () => (
-    <Router root={Shell}>
-      <Route path="/" component={Write} />
-      <Route path="/entries" component={Entries} />
-      <Route path="/entries/:id" component={EntryPage} />
-      <Route path="/entries/:id/edit" component={Write} />
-      <Route path="/entries/:id/feel" component={Feel} />
-      <Route path="/timeline" component={Timeline} />
-      <Route path="/feelings" component={Feelings} />
-      <Route path="/settings" component={Settings} />
-      <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />
-    </Router>
-  ),
-  document.getElementById('root')!,
+    () => (
+        <Router root={Shell}>
+            <Route path="/" component={Write} />
+            <Route path="/entries" component={Entries} />
+            <Route path="/entries/:id" component={EntryPage} />
+            <Route path="/entries/:id/edit" component={Write} />
+            <Route path="/entries/:id/feel" component={Feel} />
+            <Route path="/timeline" component={Timeline} />
+            <Route path="/feelings" component={Feelings} />
+            <Route path="/settings" component={Settings} />
+            <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />
+        </Router>
+    ),
+    document.getElementById('root')!,
 );

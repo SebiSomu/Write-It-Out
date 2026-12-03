@@ -3,170 +3,170 @@ import { setSession } from './vault';
 export type Status = 'draft' | 'done';
 
 export interface Entry {
-  id: number;
-  title: string;
-  body: string;
-  status: Status;
-  created_at: string;
-  updated_at: string;
-  word_count: number;
+    id: number;
+    title: string;
+    body: string;
+    status: Status;
+    created_at: string;
+    updated_at: string;
+    word_count: number;
 }
 
 export interface EntrySummary {
-  id: number;
-  title: string;
-  status: Status;
-  created_at: string;
-  updated_at: string;
-  word_count: number;
-  excerpt: string;
-  feeling: string | null;
+    id: number;
+    title: string;
+    status: Status;
+    created_at: string;
+    updated_at: string;
+    word_count: number;
+    excerpt: string;
+    feeling: string | null;
 }
 
 export interface FeelingWord {
-  word: string;
-  valence: number | null;
-  arousal: number | null;
-  quadrant: string | null;
+    word: string;
+    valence: number | null;
+    arousal: number | null;
+    quadrant: string | null;
 }
 
 export interface Vocabulary {
-  lexicon: string | null;
-  words: FeelingWord[];
-  unplaced: string[];
+    lexicon: string | null;
+    words: FeelingWord[];
+    unplaced: string[];
 }
 
 export interface MonthVocabulary {
-  month: string;
-  labels: number;
-  distinct: number;
-  entropy_bits: number | null;
-  words: { word: string; count: number }[];
-  new_words: string[];
+    month: string;
+    labels: number;
+    distinct: number;
+    entropy_bits: number | null;
+    words: { word: string; count: number }[];
+    new_words: string[];
 }
 
 export interface VocabularyStats {
-  total: { labels: number; distinct: number; entropy_bits: number | null };
-  months: MonthVocabulary[];
-  min_for_entropy: number;
+    total: { labels: number; distinct: number; entropy_bits: number | null };
+    months: MonthVocabulary[];
+    min_for_entropy: number;
 }
 
 export interface Marker {
-  key: 'i_me' | 'my' | 'absolutist' | 'own_name';
-  label: string;
-  count: number;
-  per_100: number;
-  words: { word: string; count: number }[];
-  spans: [number, number][];
-  baseline: { entries: number; days: number; mean_per_100: number; sd: number } | null;
-  z: number | null;
-  comparison: 'higher' | 'lower' | 'usual' | null;
+    key: 'i_me' | 'my' | 'absolutist' | 'own_name';
+    label: string;
+    count: number;
+    per_100: number;
+    words: { word: string; count: number }[];
+    spans: [number, number][];
+    baseline: { entries: number; days: number; mean_per_100: number; sd: number } | null;
+    z: number | null;
+    comparison: 'higher' | 'lower' | 'usual' | null;
 }
 
 export interface Markers {
-  words: number;
-  min_words: number;
-  min_baseline_entries: number;
-  baseline_candidates: number;
-  markers: Marker[];
+    words: number;
+    min_words: number;
+    min_baseline_entries: number;
+    baseline_candidates: number;
+    markers: Marker[];
 }
 
 export interface Feeling {
-  entry_id: number;
-  word: string;
-  source: 'list' | 'own';
-  valence: number | null;
-  arousal: number | null;
-  created_at: string;
+    entry_id: number;
+    word: string;
+    source: 'list' | 'own';
+    valence: number | null;
+    arousal: number | null;
+    created_at: string;
 }
 
 export interface AnalyzedSentence {
-  start: number;
-  end: number;
-  valence?: number;
-  arousal?: number;
-  emotions?: { label: string; p: number }[];
+    start: number;
+    end: number;
+    valence?: number;
+    arousal?: number;
+    emotions?: { label: string; p: number }[];
 }
 
 interface ModelAbout {
-  name: string;
-  trained_on: string | null;
-  epoch: number | null;
-  dev: Record<string, unknown> | null;
+    name: string;
+    trained_on: string | null;
+    epoch: number | null;
+    dev: Record<string, unknown> | null;
 }
 
 export type Analysis =
-  | {
-      available: true;
-      models: { mood: string | null; emotions: string | null };
-      sentences: AnalyzedSentence[];
-      entry: { valence: number; arousal: number } | null;
-      shift: { valence: number; arousal: number } | null;
-      about: { mood?: ModelAbout; emotions?: ModelAbout };
-    }
-  | { available: false; reason: string };
+    | {
+            available: true;
+            models: { mood: string | null; emotions: string | null };
+            sentences: AnalyzedSentence[];
+            entry: { valence: number; arousal: number } | null;
+            shift: { valence: number; arousal: number } | null;
+            about: { mood?: ModelAbout; emotions?: ModelAbout };
+        }
+    | { available: false; reason: string };
 
 export interface TimelinePoint {
-  id: number;
-  title: string;
-  created_at: string;
-  words: number;
-  feeling: { word: string; valence: number | null; arousal: number | null } | null;
-  mood: { valence: number; sentences: number } | null;
+    id: number;
+    title: string;
+    created_at: string;
+    words: number;
+    feeling: { word: string; valence: number | null; arousal: number | null } | null;
+    mood: { valence: number; sentences: number } | null;
 }
 
 export interface Timeline {
-  available: boolean;
-  reason: string | null;
-  models: { mood: string | null; emotions: string | null } | null;
-  entries: TimelinePoint[];
-  missing: number[];
+    available: boolean;
+    reason: string | null;
+    models: { mood: string | null; emotions: string | null } | null;
+    entries: TimelinePoint[];
+    missing: number[];
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
+    constructor(public status: number, message: string) {
+        super(message);
+    }
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(`/api${path}`, {
-      ...init,
-      headers: { 'Content-Type': 'application/json', ...init?.headers },
-    });
-  } catch {
-    throw new ApiError(0, "Can't reach the journal service. Start the backend and try again.");
-  }
-  if (res.status === 423) {
-    setSession('out');
-    throw new ApiError(423, 'You’re logged out. Log in to continue.');
-  }
-  if (!res.ok) {
-    const detail = await res.json().then((d) => d?.detail).catch(() => null);
-    throw new ApiError(res.status, typeof detail === 'string' ? detail : `Request failed (${res.status})`);
-  }
-  return res.status === 204 ? (undefined as T) : res.json();
+    let res: Response;
+    try {
+        res = await fetch(`/api${path}`, {
+            ...init,
+            headers: { 'Content-Type': 'application/json', ...init?.headers },
+        });
+    } catch {
+        throw new ApiError(0, "Can't reach the journal service. Start the backend and try again.");
+    }
+    if (res.status === 423) {
+        setSession('out');
+        throw new ApiError(423, 'You’re logged out. Log in to continue.');
+    }
+    if (!res.ok) {
+        const detail = await res.json().then((d) => d?.detail).catch(() => null);
+        throw new ApiError(res.status, typeof detail === 'string' ? detail : `Request failed (${res.status})`);
+    }
+    return res.status === 204 ? (undefined as T) : res.json();
 }
 
 export const api = {
-  list: (status?: Status) => request<EntrySummary[]>(`/entries${status ? `?status=${status}` : ''}`),
-  get: (id: number) => request<Entry>(`/entries/${id}`),
-  create: (title: string, body: string) => request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ title, body }) }),
-  update: (id: number, patch: { title?: string; body?: string; status?: Status }) => request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
-  remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
-  removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
-  exportAll: () => request<unknown>('/export'),
-  feelings: () => request<Vocabulary>('/feelings'),
-  vocabularyStats: (tzOffset: number) => request<VocabularyStats>(`/feelings/vocabulary?tz_offset=${tzOffset}`),
-  markers: (id: number) => request<Markers>(`/entries/${id}/markers`),
-  profile: () => request<{ first_name: string }>('/profile'),
-  setProfile: (first_name: string) => request<{ first_name: string }>('/profile', { method: 'PUT', body: JSON.stringify({ first_name }) }),
-  recentFeelings: () => request<string[]>('/feelings/recent'),
-  getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
-  setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
-  clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
-  analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
-  timeline: () => request<Timeline>('/timeline'),
+    list: (status?: Status) => request<EntrySummary[]>(`/entries${status ? `?status=${status}` : ''}`),
+    get: (id: number) => request<Entry>(`/entries/${id}`),
+    create: (title: string, body: string) => request<Entry>('/entries', { method: 'POST', body: JSON.stringify({ title, body }) }),
+    update: (id: number, patch: { title?: string; body?: string; status?: Status }) => request<Entry>(`/entries/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
+    remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
+    removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
+    exportAll: () => request<unknown>('/export'),
+    feelings: () => request<Vocabulary>('/feelings'),
+    vocabularyStats: (tzOffset: number) => request<VocabularyStats>(`/feelings/vocabulary?tz_offset=${tzOffset}`),
+    markers: (id: number) => request<Markers>(`/entries/${id}/markers`),
+    profile: () => request<{ first_name: string }>('/profile'),
+    setProfile: (first_name: string) => request<{ first_name: string }>('/profile', { method: 'PUT', body: JSON.stringify({ first_name }) }),
+    recentFeelings: () => request<string[]>('/feelings/recent'),
+    getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
+    setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
+    clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
+    analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
+    timeline: () => request<Timeline>('/timeline'),
 };

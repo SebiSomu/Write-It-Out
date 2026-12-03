@@ -1,7 +1,7 @@
 const locale = 'en-GB';
 
 export const longDate = (d: Date) =>
-  d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 export const monthYear = (d: Date) => d.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
 export const weekdayShort = (d: Date) => d.toLocaleDateString(locale, { weekday: 'short' });

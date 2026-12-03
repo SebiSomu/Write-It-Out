@@ -14,9 +14,9 @@ export const LEVEL = 0.2;
 export const clamp = (v: number) => Math.min(HIGH, Math.max(LOW, v));
 
 export function reads(v: number): string {
-  if (v >= NEUTRAL + LEVEL) return 'reads pleasant';
-  if (v <= NEUTRAL - LEVEL) return 'reads unpleasant';
-  return 'reads about neutral';
+    if (v >= NEUTRAL + LEVEL) return 'reads pleasant';
+    if (v <= NEUTRAL - LEVEL) return 'reads unpleasant';
+    return 'reads about neutral';
 }
 
 export const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;

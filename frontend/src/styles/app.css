@@ -1,11 +1,11 @@
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 400 var(--t-ui)/1.5 var(--sans);
-  -webkit-font-smoothing: antialiased;
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 var(--t-ui)/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
 }
 ::selection { background: var(--selection); }
 a { color: inherit; }
@@ -18,10 +18,10 @@ button, input, textarea { font: inherit; color: inherit; }
 /* ---------- shell ---------- */
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 .topbar {
-  display: flex; align-items: baseline; gap: 2rem;
-  width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
-  margin: 0 auto; padding: 1.5rem var(--gutter) 0;
-  transition: opacity 400ms var(--ease);
+    display: flex; align-items: baseline; gap: 2rem;
+    width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin: 0 auto; padding: 1.5rem var(--gutter) 0;
+    transition: opacity 400ms var(--ease);
 }
 .wordmark { font: 500 1.0625rem/1 var(--serif); text-decoration: none; letter-spacing: -0.01em; }
 .nav { display: flex; gap: 1.25rem; margin-left: auto; }
@@ -32,9 +32,9 @@ button, input, textarea { font: inherit; color: inherit; }
 .nav-btn:hover { color: var(--ink); }
 
 main {
-  flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
-  margin: 0 auto; padding: 0 var(--gutter);
-  display: flex; flex-direction: column;
+    flex: 1; width: 100%; max-width: calc(var(--measure) + 2 * var(--gutter));
+    margin: 0 auto; padding: 0 var(--gutter);
+    display: flex; flex-direction: column;
 }
 
 /* Focus mode: chrome steps back while typing, returns on pointer movement. */
@@ -45,34 +45,34 @@ main {
 
 /* ---------- headings ---------- */
 .page-title {
-  font: 400 var(--t-title)/1.15 var(--serif);
-  letter-spacing: -0.015em;
-  margin: 3.5rem 0 1.75rem;
-  font-variation-settings: 'opsz' 72;
+    font: 400 var(--t-title)/1.15 var(--serif);
+    letter-spacing: -0.015em;
+    margin: 3.5rem 0 1.75rem;
+    font-variation-settings: 'opsz' 72;
 }
 .lede { color: var(--muted); margin: -1rem 0 2rem; max-width: 34rem; }
 
 /* ---------- writing: a note on ruled paper ---------- */
 .greeting-wrap {
-  display: grid; grid-template-rows: 1fr; margin-top: 3rem; opacity: 1;
-  transition: grid-template-rows 0.8s ease, opacity 0.6s ease, margin-top 0.8s ease;
+    display: grid; grid-template-rows: 1fr; margin-top: 3rem; opacity: 1;
+    transition: grid-template-rows 0.8s ease, opacity 0.6s ease, margin-top 0.8s ease;
 }
 .greeting {
-  min-height: 0; overflow: hidden; margin: 0;
-  font: 400 clamp(1.75rem, 4vw, 2.25rem)/1.2 var(--serif); letter-spacing: -0.015em;
-  font-variation-settings: "opsz" 72; color: var(--ink);
+    min-height: 0; overflow: hidden; margin: 0;
+    font: 400 clamp(1.75rem, 4vw, 2.25rem)/1.2 var(--serif); letter-spacing: -0.015em;
+    font-variation-settings: "opsz" 72; color: var(--ink);
 }
 /* While writing the greeting fades out completely and the date and title move up into its place. */
 .shell.is-writing .greeting-wrap { grid-template-rows: 0fr; opacity: 0; margin-top: 1.5rem; }
 .greeting-wrap + .note-date { margin-top: 0.5rem; }
 .note-date { margin: 3rem 0 0.5rem; color: var(--muted); font-size: var(--t-small); }
 .note-title {
-  display: block; width: 100%; padding: 0; margin: 0 0 1.25rem;
-  border: 0; background: transparent;
-  font: 500 clamp(2.25rem, 5.5vw, 3rem)/1.15 var(--serif); letter-spacing: -0.02em;
-  font-variation-settings: 'opsz' 72;
-  caret-color: var(--accent);
-  transition: font-size 0.9s ease 0.5s;
+    display: block; width: 100%; padding: 0; margin: 0 0 1.25rem;
+    border: 0; background: transparent;
+    font: 500 clamp(2.25rem, 5.5vw, 3rem)/1.15 var(--serif); letter-spacing: -0.02em;
+    font-variation-settings: 'opsz' 72;
+    caret-color: var(--accent);
+    transition: font-size 0.9s ease 0.5s;
 }
 .shell.is-writing .note-title { font-size: clamp(2.75rem, 7vw, 4rem); }
 .note-title:focus { outline: none; }
@@ -81,30 +81,30 @@ main {
 
 /* Ruled lines: one rule per --lh, the same as the text's line-height. */
 .page {
-  display: block; width: 100%; margin: 0 0 6rem; padding: 0; border: 0; resize: none; overflow: hidden;
-  min-height: calc(var(--lh) * 16);
-  font: 400 var(--t-page)/var(--lh) var(--serif);
-  font-variation-settings: 'opsz' 16;
-  caret-color: var(--accent);
-  background-color: transparent;
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0, transparent calc(var(--lh) - 1px),
-    var(--line) calc(var(--lh) - 1px), var(--line) var(--lh)
-  );
+    display: block; width: 100%; margin: 0 0 6rem; padding: 0; border: 0; resize: none; overflow: hidden;
+    min-height: calc(var(--lh) * 16);
+    font: 400 var(--t-page)/var(--lh) var(--serif);
+    font-variation-settings: 'opsz' 16;
+    caret-color: var(--accent);
+    background-color: transparent;
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0, transparent calc(var(--lh) - 1px),
+        var(--line) calc(var(--lh) - 1px), var(--line) var(--lh)
+    );
 }
 .page:focus { outline: none; }
 .page::placeholder { color: var(--muted); opacity: 0.7; }
 
 .writebar {
-  position: sticky; bottom: 0; margin-top: auto;
-  display: flex; align-items: center; gap: 1.25rem;
-  padding: 0.875rem 0 1.25rem;
-  background: var(--paper);
-  border-top: 1px solid var(--rule);
-  color: var(--muted); font-size: var(--t-small);
-  font-variant-numeric: tabular-nums;
-  transition: opacity 400ms var(--ease);
+    position: sticky; bottom: 0; margin-top: auto;
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 0.875rem 0 1.25rem;
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    color: var(--muted); font-size: var(--t-small);
+    font-variant-numeric: tabular-nums;
+    transition: opacity 400ms var(--ease);
 }
 .writebar .spacer { flex: 1; }
 .hint { display: none; }
@@ -112,12 +112,12 @@ main {
 
 /* ---------- buttons ---------- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: 2.25rem; padding: 0 1rem;
-  border: 1px solid var(--rule); border-radius: var(--radius);
-  background: transparent; cursor: pointer; text-decoration: none;
-  font-size: var(--t-ui); font-weight: 500;
-  transition: background-color 120ms, border-color 120ms;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 2.25rem; padding: 0 1rem;
+    border: 1px solid var(--rule); border-radius: var(--radius);
+    background: transparent; cursor: pointer; text-decoration: none;
+    font-size: var(--t-ui); font-weight: 500;
+    transition: background-color 120ms, border-color 120ms;
 }
 .btn:hover { border-color: var(--muted); }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -133,13 +133,13 @@ main {
 /* ---------- entries list ---------- */
 .month { margin: 0 0 2.75rem; }
 .month h2 {
-  font: 500 var(--t-ui)/1.3 var(--sans); color: var(--muted);
-  margin: 0 0 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule);
+    font: 500 var(--t-ui)/1.3 var(--sans); color: var(--muted);
+    margin: 0 0 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--rule);
 }
 .entry-list { list-style: none; margin: 0; padding: 0; }
 .entry-row a {
-  display: grid; grid-template-columns: 3.25rem 1fr; gap: 0 1rem;
-  padding: 1rem 0; text-decoration: none; border-bottom: 1px solid var(--rule);
+    display: grid; grid-template-columns: 3.25rem 1fr; gap: 0 1rem;
+    padding: 1rem 0; text-decoration: none; border-bottom: 1px solid var(--rule);
 }
 .entry-row a:hover .excerpt { color: var(--ink); }
 .day { font: 400 1.75rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; padding-top: 0.15rem; }
@@ -164,9 +164,9 @@ main {
 .feeling-group-label { display: block; margin: 0 0 0.6rem; font: 500 var(--t-small)/1.3 var(--sans); color: var(--muted); }
 .feeling-words { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; }
 .feeling-word {
-  border: 1px solid transparent; border-radius: 999px; background: transparent; cursor: pointer;
-  padding: 0.2rem 0.7rem; font: 400 1.125rem/1.5 var(--serif); color: var(--ink);
-  transition: background-color 150ms, border-color 150ms, color 150ms;
+    border: 1px solid transparent; border-radius: 999px; background: transparent; cursor: pointer;
+    padding: 0.2rem 0.7rem; font: 400 1.125rem/1.5 var(--serif); color: var(--ink);
+    transition: background-color 150ms, border-color 150ms, color 150ms;
 }
 .feeling-word:hover { border-color: var(--rule); }
 .feeling-word[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
@@ -204,8 +204,8 @@ main {
 .setting p { color: var(--muted); margin: 0 0 1rem; max-width: 34rem; }
 .field { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .input {
-  min-height: 2.25rem; padding: 0 0.75rem; width: 12rem;
-  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised);
+    min-height: 2.25rem; padding: 0 0.75rem; width: 12rem;
+    border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-raised);
 }
 .input:focus-visible { outline-offset: 0; }
 
@@ -225,13 +225,13 @@ main {
 .status-error { color: var(--danger); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0ms !important; }
+    *, *::before, *::after { transition-duration: 0ms !important; }
 }
 @media (max-width: 30rem) {
-  .topbar { gap: 1rem; }
-  .page-title { margin-top: 2.25rem; }
-  .greeting-wrap { margin-top: 2rem; }
-  .note-date { margin-top: 2rem; }
+    .topbar { gap: 1rem; }
+    .page-title { margin-top: 2.25rem; }
+    .greeting-wrap { margin-top: 2rem; }
+    .note-date { margin-top: 2rem; }
 }
 
 /* ---------- mood through the entry (F3) ---------- */
@@ -259,8 +259,8 @@ main {
 .mood-about summary:hover { color: var(--ink); }
 .mood-about p { max-width: 34rem; margin: 0.6rem 0 0; }
 @media (prefers-reduced-motion: reduce) {
-  .mood-pending { animation: none; }
-  .sentence, .mood-dot { transition: none; }
+    .mood-pending { animation: none; }
+    .sentence, .mood-dot { transition: none; }
 }
 
 /* ---------- timeline ---------- */
@@ -279,6 +279,6 @@ main {
 
 /* Narrow screens: the nav wraps under the wordmark instead of running off the edge. */
 @media (max-width: 600px) {
-  .topbar { flex-wrap: wrap; row-gap: 0.6rem; }
-  .nav { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 0.4rem 1rem; }
+    .topbar { flex-wrap: wrap; row-gap: 0.6rem; }
+    .nav { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 0.4rem 1rem; }
 }
