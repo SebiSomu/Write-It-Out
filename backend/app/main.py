@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, markers, people, personal, safety, vault, vocabulary, weekly
+from . import analysis, db, feelings, loops, markers, people, personal, safety, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -208,6 +208,7 @@ def export_all():
         corrections = [dict(r) for r in con.execute("SELECT key, merged_into, hidden FROM people")]
         topic_fixes = [dict(r) for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides")]
         pattern_fixes = [dict(r) for r in con.execute("SELECT entry_id, pattern, start_char, end_char FROM pattern_dismissals")]
+        loop_fixes = [r["entry_id"] for r in con.execute("SELECT entry_id FROM loop_dismissals")]
     entries = []
     for r in rows:
         e = dict(r)
@@ -215,7 +216,8 @@ def export_all():
         e["feeling"] = {k: label[k] for k in ("word", "source", "valence", "arousal", "created_at")} if label else None
         entries.append(e)
     return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections,
-            "topic_corrections": topic_fixes, "pattern_dismissals": pattern_fixes}
+            "topic_corrections": topic_fixes, "pattern_dismissals": pattern_fixes,
+            "loop_dismissals": loop_fixes}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -231,6 +233,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM topic_overrides")
         con.execute("DELETE FROM safety_overrides")
         con.execute("DELETE FROM pattern_dismissals")
+        con.execute("DELETE FROM loop_dismissals")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -879,4 +882,50 @@ def fix_pattern(entry_id: int, data: PatternFix):
         else:
             con.execute("DELETE FROM pattern_dismissals WHERE entry_id = ? AND pattern = ? AND start_char = ? "
                         "AND end_char = ?", (entry_id, data.pattern, data.start, data.end))
+    return Response(status_code=204)
+
+
+# ---------- F9: stuck loops (experimental) ----------
+
+def loop_entries(con) -> tuple[list[dict], dict]:
+    """Finished, not-held entries with their cached valence (None if not analysed yet)."""
+    c = cached_analyses(con)
+    held = held_ids(con)
+    rows = [dict(r) for r in con.execute(
+        "SELECT id, title, body, created_at FROM entries WHERE status = 'done' ORDER BY created_at")]
+    return [r | {"valence": c["valence"].get(r["id"])} for r in rows if r["id"] not in held], c
+
+
+@app.get("/api/loops")
+def stuck_loops(entry_id: int | None = Query(None, description="Only the loop ending at this entry")):
+    """Current loops (newest entry in the last week), or the one ending at `entry_id`.
+    A heuristic with chosen settings, returned with the response; see app/loops.py."""
+    with db.connect() as con:
+        if entry_id is not None:
+            get_row(con, entry_id)
+        entries, c = loop_entries(con)
+        excluded = {r["entry_id"] for r in con.execute("SELECT entry_id FROM loop_dismissals")}
+    if c["reason"]:
+        return {"available": False, "reason": c["reason"]}
+    if not c["models"].get("mood"):
+        return {"available": False, "reason": "Loops need the mood model, which hasn't been trained yet."}
+    out = loops.find(entries, datetime.now(timezone.utc), anchor=entry_id, excluded=excluded)
+    return {"available": True, **out, "dismissed": sorted(excluded), "missing": c["missing"]}
+
+
+class LoopFix(BaseModel):
+    entries: list[int]
+    dismissed: bool
+
+
+@app.put("/api/loops", status_code=204)
+def fix_loop(data: LoopFix):
+    """'Not a loop': these entries never join a loop again. Undo with dismissed = false."""
+    with db.connect() as con:
+        for i in data.entries:
+            get_row(con, i)
+        if data.dismissed:
+            con.executemany("INSERT OR IGNORE INTO loop_dismissals (entry_id) VALUES (?)", [(i,) for i in data.entries])
+        else:
+            con.executemany("DELETE FROM loop_dismissals WHERE entry_id = ?", [(i,) for i in data.entries])
     return Response(status_code=204)

@@ -103,6 +103,41 @@ export interface EntryTopic {
     end: number;
 }
 
+export interface LoopEntry {
+    id: number;
+    title: string;
+    created_at: string;
+    valence: number;
+    action_per_100: number;
+}
+
+export interface Loop {
+    anchor: number;
+    entries: LoopEntry[];
+    shared: string[];
+    days: number;
+    similar_cut: number;
+    action: { per_100: number; baseline_median: number; baseline_entries: number; words: { word: string; count: number }[] };
+    prompt: string;
+}
+
+export interface LoopSettings {
+    window_days: number;
+    recent_days: number;
+    min_entries: number;
+    top_share: number;
+    floor: number;
+    pair_days: number;
+    min_shared: number;
+    negative: number;
+    min_baseline: number;
+    min_words: number;
+}
+
+export type Loops =
+    | { available: false; reason: string }
+    | { available: true; loops: Loop[]; usable: number; settings: LoopSettings; dismissed: number[]; missing: number[] };
+
 export interface EntryPattern {
     pattern: string;
     p: number;
@@ -352,6 +387,9 @@ export const api = {
     personal: () => request<Personal>('/personal'),
     fixPattern: (id: number, pattern: string, start: number, end: number, dismissed: boolean) =>
         request<void>(`/entries/${id}/patterns`, { method: 'PUT', body: JSON.stringify({ pattern, start, end, dismissed }) }),
+    loops: (entryId?: number) => request<Loops>(`/loops${entryId ? `?entry_id=${entryId}` : ''}`),
+    fixLoop: (entries: number[], dismissed: boolean) =>
+        request<void>('/loops', { method: 'PUT', body: JSON.stringify({ entries, dismissed }) }),
     safety: (id: number) => request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`),
     setSafety: (id: number, analyse: boolean) =>
         request<{ flagged: boolean; held: boolean }>(`/entries/${id}/safety`, { method: 'PUT', body: JSON.stringify({ analyse }) }),

@@ -427,3 +427,15 @@ main {
 .pattern-name { font-size: var(--t-ui); }
 .pattern-about { color: var(--muted); }
 .pattern .link-btn { font-size: var(--t-small); }
+
+/* F9 stuck loops (experimental) */
+.loop { margin: 0 0 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); max-width: 40rem; }
+.loop-lede { margin: 0 0 0.75rem; }
+.loop-word { font-style: italic; }
+.loop-entries { list-style: none; padding: 0; margin: 0 0 1rem; font-size: var(--t-ui); }
+.loop-entries li { padding: 0.2rem 0; }
+.loop-title { color: var(--muted); }
+.loop-actions { display: flex; align-items: baseline; gap: 1.25rem; margin: 0 0 1rem; }
+.loop-how { font-size: var(--t-ui); color: var(--muted); }
+.loop-how summary { cursor: pointer; }
+.loop-how ul { padding-left: 1.1rem; }

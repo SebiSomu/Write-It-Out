@@ -3,6 +3,7 @@ import { createEffect, createResource, createSignal, For, Match, onCleanup, Show
 import { api, type Week as WeekData, type WeekPrompt } from '../lib/api';
 import { plural } from '../lib/dates';
 import { topicName } from '../lib/topics';
+import LoopNote from '../components/LoopNote';
 
 /*
  * F12 weekly reflection: one week (Monday to Sunday) next to the 4 weeks before it, and one
@@ -88,6 +89,12 @@ export default function Week() {
         () => params.start ?? '',
         (start) => api.week(start || null, tzOffset()),
     );
+    // F9: current loops (newest entry in the last week); shown only on this week's page.
+    const [loops, { refetch: reloadLoops }] = createResource(() => api.loops());
+    const currentLoops = () => {
+        const l = loops.state === 'ready' || loops.state === 'refreshing' ? loops() : undefined;
+        return l && l.available ? l : undefined;
+    };
     const [progress, setProgress] = createSignal<{ done: number; total: number } | null>(null);
     const [stopped, setStopped] = createSignal('');
 
@@ -117,7 +124,7 @@ export default function Week() {
             }
             if (!alive) return;
             setProgress(null);
-            await refetch();
+            await Promise.all([refetch(), reloadLoops()]);
             filling = false;
         })();
     });
@@ -294,6 +301,14 @@ export default function Week() {
                                     )}
                                 </Show>
                             </section>
+
+                            <Show when={isCurrent() && currentLoops()}>
+                                {(l) => (
+                                    <For each={l().loops}>
+                                        {(loop) => <LoopNote loop={loop} settings={l().settings} changed={() => reloadLoops()} />}
+                                    </For>
+                                )}
+                            </Show>
 
                             <section class="week-prompt">
                                 <h2 class="section-title">A prompt for this week</h2>

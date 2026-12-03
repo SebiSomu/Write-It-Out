@@ -3,6 +3,7 @@ import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import EntryTopics from '../components/EntryTopics';
 import SafetyNote from '../components/SafetyNote';
 import EntryPatterns from '../components/EntryPatterns';
+import LoopNote from '../components/LoopNote';
 import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
@@ -23,6 +24,12 @@ export default function EntryPage() {
     const off = () => {
         const a = ready();
         return a && !a.available ? a : undefined;
+    };
+    // F9: the loop ending at this entry, if any. Asked for once this entry's own analysis exists.
+    const [loops, { refetch: reloadLoops }] = createResource(() => (ok() ? Number(params.id) : false), (id) => api.loops(id));
+    const loop = () => {
+        const l = loops.state === 'ready' || loops.state === 'refreshing' ? loops() : undefined;
+        return l && l.available && l.loops.length ? { loop: l.loops[0], settings: l.settings } : undefined;
     };
     const [active, setActive] = createSignal<number | null>(null);
     const [range, setRange] = createSignal<{ start: number; end: number } | null>(null);
@@ -128,6 +135,16 @@ export default function EntryPage() {
                                                         dismissed={r().pattern_dismissed}
                                                         highlight={setRange}
                                                         changed={() => reanalyse()}
+                                                    />
+                                                )}
+                                            </Show>
+                                            <Show when={loop()}>
+                                                {(l) => (
+                                                    <LoopNote
+                                                        loop={l().loop}
+                                                        settings={l().settings}
+                                                        current={e().id}
+                                                        changed={() => reloadLoops()}
                                                     />
                                                 )}
                                             </Show>

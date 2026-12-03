@@ -96,3 +96,4 @@ backend/datasets/Psych_data.csv
 backend/datasets/Annotated_data.csv
 backend/datasets/Therapist_responses.csv
 backend/datasets/README.md
+TRAINING-STEPS.md

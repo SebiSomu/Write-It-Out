@@ -44,6 +44,11 @@ CREATE TABLE IF NOT EXISTS pattern_dismissals (
     PRIMARY KEY (entry_id, pattern, start_char, end_char)
 );
 
+-- F9 (experimental): entries the writer said aren't a stuck loop; they never join one again.
+CREATE TABLE IF NOT EXISTS loop_dismissals (
+    entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE
+);
+
 -- F3/F5: cached model output for an entry. Recomputed when the text or the models change.
 CREATE TABLE IF NOT EXISTS analyses (
     entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
