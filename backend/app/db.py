@@ -27,6 +27,15 @@ CREATE TABLE IF NOT EXISTS feeling_labels (
     created_at  TEXT    NOT NULL
 );
 
+-- F3/F5: cached model output for an entry. Recomputed when the text or the models change.
+CREATE TABLE IF NOT EXISTS analyses (
+    entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
+    text_hash   TEXT    NOT NULL,
+    models      TEXT    NOT NULL,
+    result      TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL
+);
+
 -- Small per-account settings, e.g. the first name used for the own-name marker (F7).
 CREATE TABLE IF NOT EXISTS profile (
     key    TEXT PRIMARY KEY,

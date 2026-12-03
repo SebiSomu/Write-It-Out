@@ -23,7 +23,7 @@ pip install -e ".[dev]"
 python -m pytest            # offline, uses a tiny random model
 ```
 
-## Train (not run yet)
+## Train
 
 ```
 python -m writeitout_ml.train --epochs 4        # downloads distilroberta-base from Hugging Face
@@ -34,6 +34,41 @@ python -m writeitout_ml.evaluate --model checkpoints/mood-YYYY-MM-DD --on eval-s
 For emotions: `python -m writeitout_ml.train_emotions --epochs 3`, then `python -m writeitout_ml.emotions_eval --model checkpoints/emotions-YYYY-MM-DD --on goemotions-test` (or `--on eval-set`). GoEmotions is about 5× larger than EmoBank, so expect roughly 5× the training time.
 
 A GPU helps; on CPU expect hours rather than minutes. Checkpoints go to `ml/checkpoints/` (git-ignored).
+
+## Results: mood model `mood-2026-12-03`
+
+distilroberta-base, 4 epochs on CPU (about 2.5 h), best dev epoch 3 (dev mean r 0.549).
+
+| Test set | n | Valence r | Valence MAE | Arousal r | Arousal MAE |
+|---|---|---|---|---|---|
+| EmoBank writer test | 1000 | 0.704 | 0.178 | 0.399 | 0.221 |
+| Eval set (labels by Claude, an LLM) | 388 | 0.867 | 0.513 | 0.352 | 0.707 |
+
+- Valence beats the mean baseline (MAE 0.217) and ranks sentences well.
+- Arousal MAE equals the mean baseline (0.221): no gain in absolute error, weak ranking signal.
+  The app does not show arousal.
+- Eval-set MAE is high because of the label-spread issue below; r is the fairer number there.
+  The eval-set r is not comparable with EmoBank's (consistent LLM labels, diary-like text).
+
+## Using the models in the app
+
+The backend imports this package if it is installed in the backend's environment:
+
+```powershell
+cd C:\write-it-out\backend
+.venv\Scripts\Activate.ps1
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -e ..\ml
+```
+
+`GET /api/entries/{id}/analysis` then runs the newest `checkpoints/<kind>-*` models (or
+`WIO_MOOD_MODEL` / `WIO_EMOTIONS_MODEL`). Results are cached in the encrypted journal and
+recomputed when the entry text or the model changes. Without the package or a checkpoint the
+endpoint returns `available: false` with the reason, and the entry page shows that reason.
+
+The entry page draws valence per sentence on a fixed 2.0–4.0 band (EmoBank train 1st–99th
+percentile) with no numbers, and calls a change only when the first and last thirds differ by
+at least 0.2 (about the dev valence MAE).
 
 ## Baseline (no training)
 

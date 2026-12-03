@@ -72,6 +72,8 @@ def train(model: EmotionClassifier, tokenizer, train_set: list[LabeledText], dev
         dev = metrics([decide(p, EMOTIONS, thresholds) for p in probs], dev_set)
         dev.pop("per_label")
         history.append({"epoch": epoch + 1, "step": step, "train_loss_last": round(loss.item(), 4), "dev": dev})
+        print(f"epoch {epoch + 1}: dev macro-F1 {dev['macro_f1']}  micro-F1 {dev['micro_f1']}  "
+              f"(best so far {max(best, dev['macro_f1'])})", flush=True)
         if out_dir is not None and (dev["macro_f1"] > best or not saved):
             best, saved = max(best, dev["macro_f1"]), True
             model.thresholds = thresholds

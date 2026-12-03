@@ -80,6 +80,32 @@ export interface Feeling {
   created_at: string;
 }
 
+export interface AnalyzedSentence {
+  start: number;
+  end: number;
+  valence?: number;
+  arousal?: number;
+  emotions?: { label: string; p: number }[];
+}
+
+interface ModelAbout {
+  name: string;
+  trained_on: string | null;
+  epoch: number | null;
+  dev: Record<string, unknown> | null;
+}
+
+export type Analysis =
+  | {
+      available: true;
+      models: { mood: string | null; emotions: string | null };
+      sentences: AnalyzedSentence[];
+      entry: { valence: number; arousal: number } | null;
+      shift: { valence: number; arousal: number } | null;
+      about: { mood?: ModelAbout; emotions?: ModelAbout };
+    }
+  | { available: false; reason: string };
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -124,4 +150,5 @@ export const api = {
   getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
   setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
   clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
+  analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
 };

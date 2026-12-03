@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import db, feelings, markers, vault, vocabulary
+from . import analysis, db, feelings, markers, vault, vocabulary
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -220,6 +220,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         raise HTTPException(400, "Pass confirm=delete to delete every entry")
     with db.connect() as con:
         con.execute("DELETE FROM feeling_labels")
+        con.execute("DELETE FROM analyses")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -323,3 +324,17 @@ def entry_markers(entry_id: int):
             "SELECT id, body, created_at FROM entries WHERE status = 'done' AND id != ?", (entry_id,))]
         name = get_first_name(con)
     return markers.describe(entry, history, name)
+
+
+# ---------- F3/F5: model analysis ----------
+
+@app.get("/api/entries/{entry_id}/analysis")
+def entry_analysis(entry_id: int):
+    """Mood (and emotions, once trained) per sentence. `available: false` with a reason when the
+    models aren't installed or trained; the app shows the reason instead of made-up numbers."""
+    with db.connect() as con:
+        body = get_row(con, entry_id)["body"]
+        try:
+            return {"available": True, **analysis.get(con, entry_id, body), "about": analysis.about()}
+        except analysis.Unavailable as e:
+            return {"available": False, "reason": str(e)}

@@ -75,6 +75,8 @@ def train(model: MoodRegressor, tokenizer, train_set: list[Example], dev_set: li
         print(f"epoch {epoch + 1}: scoring the dev split...", flush=True)
         dev = metrics(predict(model, tokenizer, [e.text for e in dev_set], device=device), dev_set)
         history.append({"epoch": epoch + 1, "step": step, "train_loss_last": round(loss.item(), 4), "dev": dev})
+        print(f"epoch {epoch + 1}: dev valence r {dev['valence']['pearson_r']}  arousal r {dev['arousal']['pearson_r']}  "
+              f"mean r {round(dev_score(dev), 3)}  (best so far {round(max(best, dev_score(dev)), 3)})", flush=True)
         if out_dir is not None and (dev_score(dev) > best or not saved):
             best, saved = max(best, dev_score(dev)), True
             model.save(out_dir, tokenizer, extra={"trained_on": "EmoBank writer train", "selected_on": "EmoBank writer dev",

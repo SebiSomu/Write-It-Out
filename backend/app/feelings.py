@@ -14,7 +14,19 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-LEXICON_DIR = Path(__file__).resolve().parent.parent / "datasets" / "nrc_vad"
+DATASETS = Path(__file__).resolve().parent.parent / "datasets"
+LEXICON_DIR = next((DATASETS / n for n in ("nrc_vad", "nrc-vad") if (DATASETS / n).is_dir()), DATASETS / "nrc_vad")
+
+
+def lexicon_files() -> list[Path]:
+    """The full-lexicon file(s): term<TAB>valence<TAB>arousal…, not the MWE, unigram or per-dimension
+    splits that v2 ships beside it, and not macOS '._' resource-fork copies."""
+    if not LEXICON_DIR.is_dir():
+        return []
+    files = [p for p in LEXICON_DIR.rglob("*.txt")
+             if "vad" in p.name.lower() and not p.name.startswith("._") and "__MACOSX" not in p.parts]
+    # Prefer the top-level combined file (e.g. NRC-VAD-Lexicon-v2.1.txt), then the shortest path.
+    return sorted(files, key=lambda p: (not p.name.lower().startswith("nrc-vad-lexicon"), len(p.parts), p.name))
 
 # ~100 everyday feeling words. A design choice, not data: no positions are implied here.
 WORDS = """
@@ -44,9 +56,7 @@ def valid_own_word(word: str) -> bool:
 @lru_cache(maxsize=1)
 def lexicon() -> dict[str, tuple[float, float]]:
     """term -> (valence, arousal) on a -1..1 scale. Empty when the lexicon isn't installed."""
-    if not LEXICON_DIR.is_dir():
-        return {}
-    files = sorted(p for p in LEXICON_DIR.rglob("*.txt") if "vad" in p.name.lower())
+    files = lexicon_files()
     if not files:
         return {}
     out: dict[str, tuple[float, float]] = {}
@@ -66,7 +76,7 @@ def lexicon() -> dict[str, tuple[float, float]]:
 
 
 def lexicon_source() -> str | None:
-    files = sorted(p for p in LEXICON_DIR.rglob("*.txt") if "vad" in p.name.lower()) if LEXICON_DIR.is_dir() else []
+    files = lexicon_files()
     return files[0].name if files else None
 
 

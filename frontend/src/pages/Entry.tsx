@@ -1,5 +1,6 @@
 import { A, useNavigate, useParams } from '@solidjs/router';
-import { createResource, createSignal, Show } from 'solid-js';
+import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
+import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
 
@@ -8,7 +9,34 @@ export default function EntryPage() {
   const navigate = useNavigate();
   const [entry] = createResource(() => Number(params.id), api.get);
   const [feeling] = createResource(() => Number(params.id), api.getFeeling);
+  const [analysis] = createResource(() => (entry()?.status === 'done' ? Number(params.id) : false), api.analysis);
+  // Reading a resource that failed throws, so everything below reads it through this.
+  const ready = () => (analysis.state === 'ready' ? analysis() : undefined);
+  const [active, setActive] = createSignal<number | null>(null);
   const [confirming, setConfirming] = createSignal(false);
+
+  // Sentences the mood model scored, so the text and the trace can point at each other.
+  const scored = createMemo(() => {
+    const a = ready();
+    return a?.available ? a.sentences.filter((s) => typeof s.valence === 'number') : [];
+  });
+  const segments = createMemo(() => {
+    const body = entry()?.body ?? '';
+    const out: { text: string; i: number | null }[] = [];
+    let pos = 0;
+    scored().forEach((s, i) => {
+      if (s.start > pos) out.push({ text: body.slice(pos, s.start), i: null });
+      out.push({ text: body.slice(s.start, s.end), i });
+      pos = s.end;
+    });
+    if (pos < body.length) out.push({ text: body.slice(pos), i: null });
+    return out;
+  });
+  const devR = () => {
+    const a = ready();
+    const r = a?.available ? (a.about.mood?.dev as { valence?: { pearson_r?: number } } | null)?.valence?.pearson_r : null;
+    return typeof r === 'number' ? r : null;
+  };
   const [error, setError] = createSignal('');
 
   const remove = async () => {
@@ -27,13 +55,52 @@ export default function EntryPage() {
           <article>
             <p class="note-date">{longDate(new Date(e().created_at))}</p>
             <h1 class="note-title note-title-read">{e().title || 'Untitled'}</h1>
-            <div class="reading">{e().body}</div>
+            <div class="reading">
+              <For each={segments()}>
+                {(seg) =>
+                  seg.i === null ? (
+                    seg.text
+                  ) : (
+                    <span
+                      class="sentence"
+                      classList={{ 'is-active': active() === seg.i }}
+                      onMouseEnter={() => setActive(seg.i)}
+                      onMouseLeave={() => setActive(null)}
+                    >
+                      {seg.text}
+                    </span>
+                  )
+                }
+              </For>
+            </div>
             <Show when={e().status === 'done' && !feeling.loading}>
               <p class="felt">
                 <Show when={feeling()} fallback={<A href={`/entries/${e().id}/feel`}>Name the feeling</A>}>
                   {(f) => <>Felt <span class="felt-word">{f().word}</span> <A href={`/entries/${e().id}/feel`}>Change</A></>}
                 </Show>
               </p>
+            </Show>
+            <Show when={e().status === 'done'}>
+              <Show
+                when={!analysis.loading}
+                fallback={<p class="mood-note mood-pending">Reading the entry for mood…</p>}
+              >
+                <Show when={ready()}>
+                  {(a) => {
+                    const r = a();
+                    return r.available ? (
+                      <Show when={r.models.mood}>
+                        <MoodTrace body={e().body} sentences={scored()} devR={devR()} active={active()} setActive={setActive} />
+                      </Show>
+                    ) : (
+                      <p class="mood-note">No mood trace: {r.reason}</p>
+                    );
+                  }}
+                </Show>
+                <Show when={analysis.error}>
+                  <p class="mood-note">No mood trace: {analysis.error?.message}</p>
+                </Show>
+              </Show>
             </Show>
             <div class="actions">
               <Show
