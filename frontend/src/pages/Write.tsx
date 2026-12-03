@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from '@solidjs/router';
+import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { api, ApiError } from '../lib/api';
 import { countWords, longDate, plural, time } from '../lib/dates';
@@ -28,6 +28,9 @@ export default function Write() {
     const part = dayPart();
     const greeting = () => GREETINGS[pick](username() ?? 'there', part);
     const editingId = () => (params.id ? Number(params.id) : null);
+    // A prompt handed over from the weekly reflection, shown above the page until dismissed.
+    const location = useLocation<{ prompt?: string }>();
+    const [prompt, setPrompt] = createSignal(location.state?.prompt ?? '');
 
     const [id, setId] = createSignal<number | null>(null);
     const [title, setTitle] = createSignal('');
@@ -165,6 +168,12 @@ export default function Write() {
         <>
             <div class="greeting-wrap"><p class="greeting">{greeting()}</p></div>
             <p class="note-date">{longDate(startedAt())}</p>
+            <Show when={prompt()}>
+                <div class="write-prompt">
+                    <p>{prompt()}</p>
+                    <button class="link-btn" onClick={() => setPrompt('')}>Hide prompt</button>
+                </div>
+            </Show>
             <label for="note-title" class="skip">Title</label>
             <input
                 id="note-title"

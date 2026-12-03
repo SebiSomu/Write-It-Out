@@ -96,10 +96,13 @@ python -m writeitout_ml.topics evaluate --model checkpoints/topics-YYYY-MM-DD --
 |---|---|---|---|
 | Always the most frequent topic | 0.173 | 0.027 | 0.050 |
 | TF-IDF + logistic regression | 0.668 | 0.583 | 0.630 |
-| distilroberta (not trained yet) | | | |
+| distilroberta (5 epochs on CPU, 47 min, best dev epoch 4: dev macro-F1 0.859) | 0.818 | 0.796 | 0.771 |
 
 Test sets are small (214 sub-entries, 71 pseudo-entries), so differences of a few points are noise.
-Weak topics for TF-IDF: love (0.32), recreation (0.36), school (2 test examples). On a few
+Weak topics for TF-IDF: love (0.32), recreation (0.36), school (2 test examples).
+Weak topics for distilroberta (pseudo-entry F1): school (0.57, but only 2 examples), recreation (0.57),
+love (0.58), friends (0.67, recall 0.58). Strongest: sleep, work, food. Exact topic-set match on
+pseudo-entries is 0.38, so a full set is often missed by one topic. With TF-IDF, on a few
 real-style entries it missed "faith" in a church entry and "school" in an exam entry.
 
 ## Baseline (no training)

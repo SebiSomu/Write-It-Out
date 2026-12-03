@@ -348,3 +348,20 @@ main {
 .section-title { font: 400 var(--t-title)/1.15 var(--serif); margin: 1rem 0 1rem; }
 .topics-section { margin: 0 0 2.5rem; }
 .section-title + .lede { margin-top: 0; }
+
+/* ---------- weekly reflection ---------- */
+.week-nav { display: flex; align-items: baseline; gap: 1.25rem; margin: -1rem 0 1.25rem; font-size: var(--t-ui); }
+.week-nav .link-btn:disabled { opacity: 0.35; cursor: default; }
+.week-range { color: var(--ink); }
+.week-lede { margin-top: 0; }
+.week-section { margin: 0 0 2.25rem; }
+.week-list { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; list-style: none; padding: 0; margin: 0; }
+.week-item { font: italic 400 var(--t-body)/1.5 var(--serif); }
+.week-count, .week-new { color: var(--muted); font-size: var(--t-small); }
+.week-new { color: var(--accent); }
+.week-prompt { margin: 1rem 0 3rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
+.week-prompt-text { font: 400 1.3rem/1.5 var(--serif); max-width: 36rem; margin: 0 0 0.75rem; }
+.week-prompt .btn { margin-top: 1rem; }
+.write-prompt { display: flex; align-items: baseline; gap: 1rem; margin: 0 0 1rem; max-width: 40rem; }
+.write-prompt p { margin: 0; font: italic 400 var(--t-body)/1.5 var(--serif); color: var(--muted); }
+.write-prompt .link-btn { white-space: nowrap; }

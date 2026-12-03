@@ -1,5 +1,5 @@
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, markers, people, vault, vocabulary
+from . import analysis, db, feelings, markers, people, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -612,3 +612,101 @@ def list_topics():
     return {"available": True, "model": c["models"]["topics"], "min_n": people.MIN_N,
             "mood_available": bool(c["valence"]) or bool(c["models"].get("mood")),
             "analysed": len(c["topics"]), "missing": c["missing"], "topics": out}
+
+
+# ---------- F12: weekly reflection ----------
+
+@app.get("/api/week")
+def week_reflection(start: str | None = Query(None, description="Any day of the week, YYYY-MM-DD; default: this week"),
+                    tz_offset: int = Query(0, ge=-840, le=840, description="Minutes east of UTC")):
+    """One week (Monday to Sunday, local time) next to the 4 weeks before it: writing, mood,
+    named feelings, topics, people, word markers and one prompt. Mood uses cached analyses only;
+    `missing` lists entries in the 5 weeks that the page should analyse first."""
+    tz = timezone(timedelta(minutes=tz_offset))
+    try:
+        day = date.fromisoformat(start) if start else datetime.now(tz).date()
+    except ValueError:
+        raise HTTPException(422, "start must be a date like 2026-12-03")
+    first = weekly.week_start(day)
+    base_start, week_start, week_end = weekly.bounds(first, tz_offset)
+    at = lambda iso: datetime.fromisoformat(iso)  # noqa: E731
+
+    with db.connect() as con:
+        done = [dict(r) for r in con.execute(
+            "SELECT id, title, body, created_at FROM entries WHERE status = 'done' ORDER BY created_at")]
+        labels = [dict(r) for r in con.execute(
+            "SELECT f.word, e.created_at FROM feeling_labels f JOIN entries e ON e.id = f.entry_id "
+            "WHERE e.status = 'done'")]
+        cached = cached_analyses(con)
+        name = get_first_name(con)
+
+    this = [e for e in done if week_start <= at(e["created_at"]) < week_end]
+    before = [e for e in done if base_start <= at(e["created_at"]) < week_start]
+    this_ids, before_ids = {e["id"] for e in this}, {e["id"] for e in before}
+    summary = lambda e: {"id": e["id"], "title": e["title"], "created_at": e["created_at"]}  # noqa: E731
+
+    writing = {
+        "entries": len(this),
+        "words": sum(words(e["body"]) for e in this),
+        "days": len({at(e["created_at"]).astimezone(tz).date() for e in this}),
+        "baseline_entries": len(before),
+    }
+
+    val = cached["valence"]
+    mood_reason = cached["reason"] or (None if cached["models"].get("mood") else "No mood model has been trained yet.")
+    mood = weekly.mood([val[i] for i in this_ids if i in val], [val[i] for i in before_ids if i in val])
+    mood["available"], mood["reason"] = mood_reason is None, mood_reason
+    read_this = [e for e in this if e["id"] in val]
+    lowest = min(read_this, key=lambda e: val[e["id"]], default=None)
+
+    # Feeling words named this week; "new" means never named before this week.
+    earlier = {l["word"] for l in labels if at(l["created_at"]) < week_start}
+    counts: dict[str, int] = {}
+    for l in labels:
+        if week_start <= at(l["created_at"]) < week_end:
+            counts[l["word"]] = counts.get(l["word"], 0) + 1
+    feelings_out = [{"word": w, "count": c, "new": w not in earlier}
+                    for w, c in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+
+    def grouped(groups: dict[str, set[int]], key: str) -> list[dict]:
+        out = []
+        for k, ids in groups.items():
+            n = len(ids & this_ids)
+            if n:
+                out.append({key: k, "count": n, "new": not (ids & before_ids)})
+        return sorted(out, key=lambda x: (-x["count"], x[key]))
+
+    topics_out = None
+    if cached["models"].get("topics"):
+        by_topic: dict[str, set[int]] = {}
+        for eid, ts in cached["topics"].items():
+            for t in ts:
+                by_topic.setdefault(t, set()).add(eid)
+        topics_out = grouped(by_topic, "topic")
+
+    people_out, people_reason = None, None
+    p = list_people()
+    if p["available"]:
+        people_out = [x | {"name": next(q["name"] for q in p["people"] if q["key"] == x["key"])}
+                      for x in grouped({q["key"]: {e["id"] for e in q["entries"]} for q in p["people"]}, "key")]
+    else:
+        people_reason = p["reason"]
+
+    words_out = weekly.word_markers(this, done, week_start, name)
+    window = this_ids | before_ids
+    first_entry = at(done[0]["created_at"]).astimezone(tz).date() if done else None
+    return {
+        "start": first.isoformat(), "end": (first + timedelta(days=6)).isoformat(),
+        "baseline_weeks": weekly.BASELINE_WEEKS,
+        "earliest": weekly.week_start(first_entry).isoformat() if first_entry else None,
+        "current": weekly.week_start(datetime.now(tz).date()).isoformat(),
+        "entries": [summary(e) for e in reversed(this)],
+        "writing": writing, "mood": mood,
+        "lowest": summary(lowest) if lowest and mood["comparison"] == "less pleasant" else None,
+        "feelings": feelings_out,
+        "topics": topics_out, "topics_reason": None if topics_out is not None else (cached["reason"] or "No topic model has been trained yet."),
+        "people": people_out, "people_reason": people_reason,
+        "markers": words_out,
+        "prompt": weekly.prompt(mood, words_out, topics_out or [], summary(lowest) if lowest else None, name),
+        "missing": [i for i in cached["missing"] if i in window],
+    }

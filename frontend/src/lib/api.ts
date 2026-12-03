@@ -189,6 +189,68 @@ export type TopicsData =
         }
     | { available: false; reason: string };
 
+export interface EntryRef {
+    id: number;
+    title: string;
+    created_at: string;
+}
+
+export interface WeekMood {
+    available: boolean;
+    reason: string | null;
+    week_n: number;
+    baseline_n: number;
+    min_week: number;
+    min_baseline: number;
+    level: number;
+    comparison: 'more pleasant' | 'less pleasant' | 'about the same' | null;
+    week_mean?: number;
+    baseline_mean?: number;
+    diff?: number;
+    g?: number | null;
+}
+
+export interface WeekMarker {
+    key: Marker['key'];
+    label: string;
+    per_100: number;
+    words: { word: string; count: number }[];
+    baseline: { entries: number; days: number; mean_per_100: number; sd: number };
+    z: number | null;
+    comparison: 'higher' | 'lower';
+}
+
+export type WeekPrompt =
+    | { kind: 'distanced'; entry: EntryRef; name: string | null }
+    | { kind: 'friend'; words: string[] }
+    | { kind: 'expressive'; topic: string | null; count: number };
+
+export interface Week {
+    start: string;
+    end: string;
+    baseline_weeks: number;
+    earliest: string | null;
+    current: string;
+    entries: EntryRef[];
+    writing: { entries: number; words: number; days: number; baseline_entries: number };
+    mood: WeekMood;
+    lowest: EntryRef | null;
+    feelings: { word: string; count: number; new: boolean }[];
+    topics: { topic: string; count: number; new: boolean }[] | null;
+    topics_reason: string | null;
+    people: { key: string; name: string; count: number; new: boolean }[] | null;
+    people_reason: string | null;
+    markers: {
+        words: number;
+        min_words: number;
+        min_baseline_entries: number;
+        compared: boolean;
+        changed: WeekMarker[];
+    } | null;
+    prompt: WeekPrompt;
+    missing: number[];
+}
+
 export class ApiError extends Error {
     constructor(public status: number, message: string) {
         super(message);
@@ -237,6 +299,8 @@ export const api = {
     timeline: () => request<Timeline>('/timeline'),
     people: () => request<PeopleData>('/people'),
     topics: () => request<TopicsData>('/topics'),
+    week: (start: string | null, tzOffset: number) =>
+        request<Week>(`/week?tz_offset=${tzOffset}${start ? `&start=${start}` : ''}`),
     fixTopic: (id: number, topic: string, present: boolean | null) =>
         request<void>(`/entries/${id}/topics`, { method: 'PUT', body: JSON.stringify({ topic, present }) }),
     mergePerson: (key: string, into: string) => request<void>('/people/merge', { method: 'POST', body: JSON.stringify({ key, into }) }),
