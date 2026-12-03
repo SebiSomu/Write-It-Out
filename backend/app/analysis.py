@@ -54,13 +54,21 @@ def run(text: str) -> dict:
             raise Unavailable(str(e)) from e
 
 
+def cached(con, entry_id: int, body: str, models: dict) -> dict | None:
+    """The stored analysis if it was made from this exact text with these models, else None."""
+    row = con.execute("SELECT text_hash, models, result FROM analyses WHERE entry_id = ?", (entry_id,)).fetchone()
+    if row is not None and row["text_hash"] == text_hash(body) and json.loads(row["models"]) == models:
+        return json.loads(row["result"])
+    return None
+
+
 def get(con, entry_id: int, body: str) -> dict:
     """Cached analysis if still fresh, else compute and store it. Raises Unavailable."""
     models = current_models()
     h = text_hash(body)
-    row = con.execute("SELECT text_hash, models, result FROM analyses WHERE entry_id = ?", (entry_id,)).fetchone()
-    if row is not None and row["text_hash"] == h and json.loads(row["models"]) == models:
-        return json.loads(row["result"])
+    hit = cached(con, entry_id, body, models)
+    if hit is not None:
+        return hit
     result = run(body)
     con.execute(
         "INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (?, ?, ?, ?, ?) "

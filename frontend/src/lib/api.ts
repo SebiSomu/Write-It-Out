@@ -106,6 +106,23 @@ export type Analysis =
     }
   | { available: false; reason: string };
 
+export interface TimelinePoint {
+  id: number;
+  title: string;
+  created_at: string;
+  words: number;
+  feeling: { word: string; valence: number | null; arousal: number | null } | null;
+  mood: { valence: number; sentences: number } | null;
+}
+
+export interface Timeline {
+  available: boolean;
+  reason: string | null;
+  models: { mood: string | null; emotions: string | null } | null;
+  entries: TimelinePoint[];
+  missing: number[];
+}
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);
@@ -151,4 +168,5 @@ export const api = {
   setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
   clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
   analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
+  timeline: () => request<Timeline>('/timeline'),
 };

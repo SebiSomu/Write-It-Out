@@ -338,3 +338,39 @@ def entry_analysis(entry_id: int):
             return {"available": True, **analysis.get(con, entry_id, body), "about": analysis.about()}
         except analysis.Unavailable as e:
             return {"available": False, "reason": str(e)}
+
+
+# ---------- Timeline: mood per finished entry ----------
+
+@app.get("/api/timeline")
+def timeline():
+    """Every finished entry, oldest first, with its cached mood and the feeling the writer named.
+
+    Only cached analyses are returned, so this is fast. `missing` lists the entries that still
+    need analysing; the app requests /api/entries/{id}/analysis for each and fills them in."""
+    with db.connect() as con:
+        rows = con.execute(
+            "SELECT e.id, e.title, e.body, e.created_at, f.word, f.valence AS f_valence, f.arousal AS f_arousal "
+            "FROM entries e LEFT JOIN feeling_labels f ON f.entry_id = e.id "
+            "WHERE e.status = 'done' ORDER BY e.created_at").fetchall()
+        try:
+            models = analysis.current_models()
+            available, reason = True, None
+        except analysis.Unavailable as e:
+            models, available, reason = None, False, str(e)
+        points, missing = [], []
+        for r in rows:
+            mood = None
+            if available and models.get("mood") and r["body"].strip():
+                hit = analysis.cached(con, r["id"], r["body"], models)
+                if hit is None:
+                    missing.append(r["id"])
+                elif hit.get("entry"):
+                    mood = {"valence": hit["entry"]["valence"],
+                            "sentences": sum(1 for s in hit["sentences"] if "valence" in s)}
+            points.append({
+                "id": r["id"], "title": r["title"], "created_at": r["created_at"], "words": words(r["body"]),
+                "feeling": {"word": r["word"], "valence": r["f_valence"], "arousal": r["f_arousal"]} if r["word"] else None,
+                "mood": mood,
+            })
+    return {"available": available, "reason": reason, "models": models, "entries": points, "missing": missing}

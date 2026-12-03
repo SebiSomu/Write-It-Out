@@ -1,23 +1,15 @@
 import { createMemo, For, Show } from 'solid-js';
 import type { AnalyzedSentence } from '../lib/api';
+import { clamp, HIGH, LEVEL, LOW, mean, NEUTRAL } from '../lib/mood';
 
 /*
  * How pleasant each sentence reads, as scored by the mood model (F3), drawn as one line.
- *
- * The model was trained on EmoBank writer ratings (1–5, 3 = neutral). Its outputs sit in a
- * narrow band, so the chart spans 2.0–4.0: the 1st to 99th percentile of EmoBank's training
- * ratings. Values outside are clamped. No numbers are shown; the model ranks sentences
+ * Scale and thresholds are in lib/mood.ts. No numbers are shown: the model ranks sentences
  * reasonably well but its absolute values are compressed toward the middle.
  *
  * Arousal is left out on purpose: on held-out EmoBank sentences it did no better than
  * predicting the average.
  */
-const LOW = 2.0;
-const HIGH = 4.0;
-const NEUTRAL = 3.0;
-// Differences smaller than the model's typical error on dev data (valence MAE ≈ 0.19)
-// aren't called a change.
-const LEVEL = 0.2;
 const MIN_SENTENCES = 3;
 
 const W = 640;
@@ -34,13 +26,11 @@ type Props = {
   setActive: (i: number | null) => void;
 };
 
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-
 export default function MoodTrace(props: Props) {
   const points = createMemo(() => props.sentences.filter((s) => typeof s.valence === 'number'));
   const n = () => points().length;
   const x = (i: number) => (n() === 1 ? W / 2 : PAD_X + (i * (W - 2 * PAD_X)) / (n() - 1));
-  const y = (v: number) => TOP + ((HIGH - Math.min(HIGH, Math.max(LOW, v))) / (HIGH - LOW)) * (BOTTOM - TOP);
+  const y = (v: number) => TOP + ((HIGH - clamp(v)) / (HIGH - LOW)) * (BOTTOM - TOP);
   const path = () => points().map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(s.valence!).toFixed(1)}`).join(' ');
   const hit = () => Math.max(4, Math.min(14, (W - 2 * PAD_X) / Math.max(1, n() - 1) / 2));
 

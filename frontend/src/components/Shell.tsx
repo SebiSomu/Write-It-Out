@@ -38,6 +38,7 @@ export default function Shell(props: RouteSectionProps) {
           <nav class="nav" aria-label="Main">
             <A href="/" end>Write</A>
             <A href="/entries">Entries</A>
+            <A href="/timeline">Timeline</A>
             <A href="/feelings">Feelings</A>
             <A href="/settings">Settings</A>
             <button class="nav-btn" onClick={logout} title={`Logged in as ${username()}`}>
