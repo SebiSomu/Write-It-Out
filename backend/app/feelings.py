@@ -6,7 +6,7 @@ from us. The lexicon can't be downloaded automatically, so it is optional: witho
 words are offered without positions and nothing is guessed.
 
 Put the lexicon file (from saifmohammad.com/WebPages/nrc-vad.html) anywhere under
-backend/datasets/nrc_vad/. Its licence is non-commercial, so it is git-ignored.
+backend/datasets/lexicons/nrc-vad/. Its licence is non-commercial, so it is git-ignored.
 """
 from __future__ import annotations
 
@@ -15,7 +15,8 @@ from functools import lru_cache
 from pathlib import Path
 
 DATASETS = Path(__file__).resolve().parent.parent / "datasets"
-LEXICON_DIR = next((DATASETS / n for n in ("nrc_vad", "nrc-vad") if (DATASETS / n).is_dir()), DATASETS / "nrc_vad")
+LEXICONS = DATASETS / "lexicons"
+LEXICON_DIR = next((LEXICONS / n for n in ("nrc-vad", "nrc_vad") if (LEXICONS / n).is_dir()), LEXICONS / "nrc-vad")
 
 
 def lexicon_files() -> list[Path]:

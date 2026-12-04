@@ -80,7 +80,7 @@ def _bucket(key: str) -> int:
 
 
 def tqa_rows(root: Path | None = None) -> list[dict]:
-    with open((root or DATASETS_DIR) / "Annotated_data.csv", encoding="utf-8", newline="") as f:
+    with open((root or DATASETS_DIR) / "patterns" / "Annotated_data.csv", encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
 
 
@@ -120,7 +120,7 @@ def load_tqa(split: str, unit: str = "sentence", root: Path | None = None) -> li
 
 def load_thinking_trap(root: Path | None = None) -> list[Unit]:
     """Both Thinking Trap files, one Unit per distinct thought, labels mapped and merged."""
-    root = root or DATASETS_DIR
+    root = (root or DATASETS_DIR) / "patterns"
     raw: dict[str, list[str]] = {}
     with open(root / "thinking_traps.csv", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):

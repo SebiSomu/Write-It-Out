@@ -45,7 +45,8 @@ def csvs(tmp_path):
     rows = [("a", "train", "happy day", 4.2, 3.4), ("b", "train", "sad day", 1.8, 2.6),
             ("c", "dev", "calm day", 3.6, 1.8), ("d", "dev", "tired day", 2.4, 2.0),
             ("e", "test", "okay", 3.0, 3.0), ("f", "train", "", 3.0, 3.0)]
-    with open(tmp_path / "emobank_writer.csv", "w", encoding="utf-8") as f:
+    (tmp_path / "mood").mkdir()
+    with open(tmp_path / "mood" / "emobank_writer.csv", "w", encoding="utf-8") as f:
         f.write("id,split,text,V,A,D,stdV,stdA,stdD,N\n")
         for i, s, t, v, a in rows:
             f.write(f'{i},{s},"{t}",{v},{a},3,0,0,0,5\n')
@@ -104,7 +105,7 @@ def test_no_model_is_a_clear_error(tmp_path, monkeypatch):
         inference.analyze("Hello.")
 
 
-@pytest.mark.skipif(not (paths.DATASETS_DIR / "emobank_writer.csv").exists(), reason="real datasets not present")
+@pytest.mark.skipif(not (paths.DATASETS_DIR / "mood" / "emobank_writer.csv").exists(), reason="real datasets not present")
 def test_real_data_shapes():
     assert [len(data.load_emobank(s)) for s in ("train", "dev", "test")] and len(data.load_eval_set()) == 388
 
@@ -120,8 +121,9 @@ from writeitout_ml.model import EmotionClassifier, EncoderModel, decide, predict
 def goemo(csvs):
     rows = [("a", "train", "happy day", "17"), ("b", "train", "sad day", "25"), ("c", "train", "okay", "27"),
             ("d", "train", "calm day", "17,23"), ("e", "dev", "happy day", "17"), ("f", "dev", "tired day", "25")]
+    (csvs / "emotions").mkdir()
     for split in ("train", "dev", "test"):
-        with open(csvs / f"goemotions_{split}.csv", "w", encoding="utf-8") as f:
+        with open(csvs / "emotions" / f"goemotions_{split}.csv", "w", encoding="utf-8") as f:
             f.write("id,text,label_ids,labels\n")
             for i, s, t, ids in rows:
                 if s == split or (split == "test" and s == "dev"):
@@ -133,7 +135,7 @@ def goemo(csvs):
 def test_goemotions_loader(goemo):
     tr = data.load_goemotions("train", root=goemo)
     assert tr[3] == LabeledText("d", "calm day", ("joy", "relief"))
-    (goemo / "goemotions_dev.csv").write_text('id,text,label_ids,labels\nx,hi,17,sadness\n')
+    (goemo / "emotions" / "goemotions_dev.csv").write_text('id,text,label_ids,labels\nx,hi,17,sadness\n')
     with pytest.raises(ValueError, match="disagree"):
         data.load_goemotions("dev", root=goemo)
 
@@ -185,7 +187,7 @@ def test_emotions_train_save_load_analyze(tiny, goemo, tmp_path, monkeypatch):
     assert all(s["emotions"] and all(e["label"] in EMOTIONS for e in s["emotions"]) for s in res["sentences"])
 
 
-@pytest.mark.skipif(not (paths.DATASETS_DIR / "goemotions_train.csv").exists(), reason="real datasets not present")
+@pytest.mark.skipif(not (paths.DATASETS_DIR / "emotions" / "goemotions_train.csv").exists(), reason="real datasets not present")
 def test_real_goemotions_and_eval_labels():
     assert [len(data.load_goemotions(s)) for s in ("train", "dev", "test")] == [43410, 5426, 5427]
     assert len(data.load_eval_set_emotions()) == 388
@@ -208,7 +210,8 @@ def lemotif(tmp_path):
         t = list(samples)[i % 4]
         rows.append([f"{samples[t]} {i}"] + ["TRUE" if x == t else "FALSE" for x in TOPICS])
     rows.append(["no topic here"] + ["FALSE"] * len(TOPICS))
-    with open(tmp_path / "lemotif.csv", "w", encoding="utf-8") as f:
+    (tmp_path / "topics").mkdir()
+    with open(tmp_path / "topics" / "lemotif.csv", "w", encoding="utf-8") as f:
         f.write(",".join(cols) + "\n")
         for r in rows:
             f.write(",".join(r) + "\n")
@@ -280,7 +283,7 @@ def test_topic_model_choice_uses_dev_score(tmp_path, monkeypatch):
     assert inference.model_dir("topics").name == "topics-2026-01-01"
 
 
-@pytest.mark.skipif(not (paths.DATASETS_DIR / "lemotif.csv").exists(), reason="real datasets not present")
+@pytest.mark.skipif(not (paths.DATASETS_DIR / "topics" / "lemotif.csv").exists(), reason="real datasets not present")
 def test_real_lemotif_split_sizes():
     assert [len(load_lemotif_topics(s)) for s in ("train", "dev", "test")] == [1043, 214, 214]
 
@@ -301,15 +304,16 @@ def pattern_data(tmp_path):
                      "Distorted part": f"I always ruin everything {i}." if i % 2 else "",
                      "Dominant Distortion": "Overgeneralization" if i % 2 else "No Distortion",
                      "Secondary Distortion (Optional)": "Labeling" if i % 4 == 1 else ""})
-    with open(tmp_path / "Annotated_data.csv", "w", encoding="utf-8", newline="") as f:
+    (tmp_path / "patterns").mkdir()
+    with open(tmp_path / "patterns" / "Annotated_data.csv", "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)
-    with open(tmp_path / "thinking_traps.csv", "w", encoding="utf-8", newline="") as f:
+    with open(tmp_path / "patterns" / "thinking_traps.csv", "w", encoding="utf-8", newline="") as f:
         f.write("thought,thinking_trap\nI always fail,Overgeneralizing\nI always fail,Labeling\n"
                 "They hate me,Mind reading\nI feel sad,Negative feeling or emotion\nNice day,Not distorted\n"
                 "Mixed one,Labeling\nMixed one,Not distorted\n")
-    with open(tmp_path / "cognitive_reframing.csv", "w", encoding="utf-8", newline="") as f:
+    with open(tmp_path / "patterns" / "cognitive_reframing.csv", "w", encoding="utf-8", newline="") as f:
         f.write('situation,thought,reframe,thinking_traps_addressed\ns,It is all my fault,r,"personalizing,blaming"\n'
                 "s,I'm worse than everyone,r,comparing and despairing\n")
     return tmp_path

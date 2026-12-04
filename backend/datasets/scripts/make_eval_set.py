@@ -1,17 +1,17 @@
 """Draw a seeded random sample of real sentences for the Tier-3 evaluation set.
 
-Sources (real, writer-authored text, already in csv/):
-  - lemotif.csv            column `Answer`      (MIT)
-  - real_world_worry.csv   column `text_long`   (GPL-3.0)
+Sources (real, writer-authored text, in the datasets folder):
+  - topics/lemotif.csv             column `Answer`      (MIT)
+  - eval_set/real_world_worry.csv  column `text_long`   (GPL-3.0)
 Nothing is generated or edited. Labels are left EMPTY for human labelers.
-Usage: python3 -I make_eval_set.py <csv_dir> <out_dir>
+Usage: python3 -I make_eval_set.py <datasets_dir> <out_dir>
 """
 import csv, random, sys, hashlib
 import pysbd
 
 SEED, PER_SOURCE = 20261202, 200
 MIN_W, MAX_W = 6, 60
-csv_dir, out_dir = sys.argv[1], sys.argv[2]
+datasets_dir, out_dir = sys.argv[1], sys.argv[2]
 seg = pysbd.Segmenter(language="en", clean=False)
 
 def sentences(path, col):
@@ -23,10 +23,10 @@ def sentences(path, col):
                 yield (i, j, s)
 
 pool, seen = [], set()
-for src, fn, col in [("lemotif", "lemotif.csv", "Answer"),
-                     ("real_world_worry", "real_world_worry.csv", "text_long")]:
+for src, fn, col in [("lemotif", "topics/lemotif.csv", "Answer"),
+                     ("real_world_worry", "eval_set/real_world_worry.csv", "text_long")]:
     cand = []
-    for i, j, s in sentences(f"{csv_dir}/{fn}", col):
+    for i, j, s in sentences(f"{datasets_dir}/{fn}", col):
         k = s.lower()
         if k in seen: continue
         seen.add(k); cand.append((src, i, j, s))

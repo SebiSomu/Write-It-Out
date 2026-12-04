@@ -1,22 +1,22 @@
 # Write It Out: dataset sources
 
-Downloaded 2026-12-02. All values are as published by the original authors. Conversion only reshapes the data: it joins tables, renames columns and maps label ids to names. Script: `convert.py`.
+Downloaded 2026-12-02. All values are as published by the original authors. Conversion only reshapes the data: it joins tables, renames columns and maps label ids to names. Script: `scripts/convert.py`. Each file sits in the folder named for what it is used for (see `README.md`).
 
 ## Obtained
 
 | File | Rows | Source | Version | License (as stated in the repo) |
 |---|---|---|---|---|
-| emobank.csv | 10,062 | github.com/JULIELab/EmoBank `corpus/emobank.csv` | commit 248ce2a (2022-12-15) | CC-BY-SA 4.0 |
-| emobank_writer.csv | 10,062 | same repo, `writer.csv` joined to text + split | same | CC-BY-SA 4.0 |
-| emobank_reader.csv | 10,062 | same repo, `reader.csv` joined to text + split | same | CC-BY-SA 4.0 |
-| goemotions_train/dev/test.csv | 43,410 / 5,426 / 5,427 | github.com/google-research/google-research `goemotions/data/*.tsv` (rater-agreement filtered split) | master branch, fetched 2026-12-02 | Repo is Apache-2.0; no separate dataset license is stated in the GoEmotions README |
-| lemotif.csv | 1,473 | github.com/xaliceli/lemotif `assets/data/lemotif-data-cleaned-flat.csv`, copied unchanged | commit a6a63df (2020-09-20) | MIT |
-| thinking_traps.csv | 1,077 | github.com/behavioral-data/Cognitive-Reframing `data/thinking_traps.jsonl` | commit 4c1d4af (2023-09-11) | CC BY-NC-ND 4.0 |
-| cognitive_reframing.csv | 600 | same repo, `data/reframing_dataset.csv`, copied unchanged | same | CC BY-NC-ND 4.0 |
-| Annotated_data.csv | 2,530 | kaggle.com/datasets/sagarikashreevastava/cognitive-distortion-detetction-dataset (Shreevastava & Foltz 2021), downloaded by hand 2026-12-03 | — | not stated in the dataset README; check the Kaggle page |
-| Therapist_responses.csv | — | same Kaggle dataset; patient questions + therapist answers, matched by Id_Number | — | as above |
-| Psych_data.csv | 5,318 | kaggle.com/datasets/arnmaud/therapist-qa, the raw Psych Central Q&A (no distortion labels) | — | unknown |
-| real_world_worry.csv | 2,491 | github.com/ben-aaron188/covid19worry `data_phase_1/files_clean/meta/rwwd_full.csv`, copied unchanged | commit 7324d50 (2021-11-24) | GPL-3.0 |
+| mood/emobank.csv | 10,062 | github.com/JULIELab/EmoBank `corpus/emobank.csv` | commit 248ce2a (2022-12-15) | CC-BY-SA 4.0 |
+| mood/emobank_writer.csv | 10,062 | same repo, `writer.csv` joined to text + split | same | CC-BY-SA 4.0 |
+| mood/emobank_reader.csv | 10,062 | same repo, `reader.csv` joined to text + split | same | CC-BY-SA 4.0 |
+| emotions/goemotions_train/dev/test.csv | 43,410 / 5,426 / 5,427 | github.com/google-research/google-research `goemotions/data/*.tsv` (rater-agreement filtered split) | master branch, fetched 2026-12-02 | Repo is Apache-2.0; no separate dataset license is stated in the GoEmotions README |
+| topics/lemotif.csv | 1,473 | github.com/xaliceli/lemotif `assets/data/lemotif-data-cleaned-flat.csv`, copied unchanged | commit a6a63df (2020-09-20) | MIT |
+| patterns/thinking_traps.csv | 1,077 | github.com/behavioral-data/Cognitive-Reframing `data/thinking_traps.jsonl` | commit 4c1d4af (2023-09-11) | CC BY-NC-ND 4.0 |
+| patterns/cognitive_reframing.csv | 600 | same repo, `data/reframing_dataset.csv`, copied unchanged | same | CC BY-NC-ND 4.0 |
+| patterns/Annotated_data.csv | 2,530 | kaggle.com/datasets/sagarikashreevastava/cognitive-distortion-detetction-dataset (Shreevastava & Foltz 2021), downloaded by hand 2026-12-03 | — | not stated in the dataset README; check the Kaggle page |
+| patterns/Therapist_responses.csv | — | same Kaggle dataset; patient questions + therapist answers, matched by Id_Number | — | as above |
+| patterns/Psych_data.csv | 5,318 | kaggle.com/datasets/arnmaud/therapist-qa, the raw Psych Central Q&A (no distortion labels) | — | unknown |
+| eval_set/real_world_worry.csv | 2,491 | github.com/ben-aaron188/covid19worry `data_phase_1/files_clean/meta/rwwd_full.csv`, copied unchanged | commit 7324d50 (2021-11-24) | GPL-3.0 |
 
 ## Notes
 

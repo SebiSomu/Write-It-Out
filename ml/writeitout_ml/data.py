@@ -1,4 +1,7 @@
-"""Loaders for the training and evaluation data. All scales are 1-5 (EmoBank's SAM scale)."""
+"""Loaders for the training and evaluation data. All scales are 1-5 (EmoBank's SAM scale).
+
+Files live in backend/datasets/<purpose>/: mood/, emotions/, topics/, patterns/, eval_set/ (see its README).
+`root` is always the datasets folder itself."""
 import csv
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,7 +26,7 @@ def load_emobank(split: str, perspective: str = "writer", root: Path | None = No
     if split not in {"train", "dev", "test"}:
         raise ValueError(f"unknown split {split!r}")
     name = {"writer": "emobank_writer.csv", "reader": "emobank_reader.csv", "combined": "emobank.csv"}[perspective]
-    path = (root or DATASETS_DIR) / name
+    path = (root or DATASETS_DIR) / "mood" / name
     out = []
     with open(path, encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
@@ -72,7 +75,7 @@ def load_goemotions(split: str, root: Path | None = None) -> list[LabeledText]:
     if split not in {"train", "dev", "test"}:
         raise ValueError(f"unknown split {split!r}")
     out = []
-    with open((root or DATASETS_DIR) / f"goemotions_{split}.csv", encoding="utf-8", newline="") as f:
+    with open((root or DATASETS_DIR) / "emotions" / f"goemotions_{split}.csv", encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f):
             ids = [int(i) for i in r["label_ids"].split(",") if i.strip()]
             if not r["text"].strip() or not ids:
@@ -122,7 +125,7 @@ def load_lemotif_topics(split: str, root: Path | None = None) -> list[LabeledTex
     which are dropped."""
     if split not in {"train", "dev", "test", "all"}:
         raise ValueError(f"unknown split {split!r}")
-    path = (root or DATASETS_DIR) / "lemotif.csv"
+    path = (root or DATASETS_DIR) / "topics" / "lemotif.csv"
     out = []
     with open(path, encoding="utf-8", newline="") as f:
         for i, r in enumerate(csv.DictReader(f)):

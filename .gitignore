@@ -80,20 +80,20 @@ Desktop.ini
 
 Write It Out — Implementation Plan.md
 # Licensed CC BY-NC-ND: no adapted copies in public repos (see backend/datasets/LICENSES.md)
-backend/datasets/thinking_traps.csv
+backend/datasets/patterns/thinking_traps.csv
 
 # Local journal database (private)
 backend/data/
 
 # NRC VAD lexicon: non-commercial licence, download manually
-backend/datasets/nrc_vad/
-backend/datasets/nrc-vad/
+backend/datasets/lexicons/nrc_vad/
+backend/datasets/lexicons/nrc-vad/
 
 # trained models (large; may inherit dataset licence terms)
 ml/checkpoints/
 IMPROVEMENTS.md
-backend/datasets/Psych_data.csv
-backend/datasets/Annotated_data.csv
-backend/datasets/Therapist_responses.csv
-backend/datasets/README.md
+backend/datasets/patterns/Psych_data.csv
+backend/datasets/patterns/Annotated_data.csv
+backend/datasets/patterns/Therapist_responses.csv
+backend/datasets/patterns/README.md
 TRAINING-STEPS.md

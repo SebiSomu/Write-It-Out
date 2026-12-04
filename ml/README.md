@@ -112,7 +112,7 @@ real-style entries it missed "faith" in a church entry and "school" in an exam e
 `patterns.py`, `train_patterns.py`. Ten Burns-style patterns per sentence.
 
 - **Train / dev / in-dataset test:** Therapist Q&A annotated by Shreevastava & Foltz (2021),
-  `backend/datasets/Annotated_data.csv` (2,530 patient questions). Sentences inside the part the
+  `backend/datasets/patterns/Annotated_data.csv` (2,530 patient questions). Sentences inside the part the
   annotators marked get the question's dominant (+ secondary) pattern; all other sentences count as
   "no pattern". Split 70/15/15 by question id: 16,045 / 3,082 / 3,551 sentences, about 1 in 9 marked.
   14 questions whose marked part couldn't be matched to sentences are left out.
@@ -137,13 +137,13 @@ type top-1 is, among truly distorted units, how often the highest-scoring patter
 |---|---|---|---|---|
 | Q&A sentences (in-dataset) | most frequent pattern | 0.120 (0.110) | 0.256 | 0.019 |
 | | TF-IDF + logistic regression | 0.211 | 0.292 | 0.058 |
-| | distilroberta (not trained yet) | | | |
+| | distilroberta (`patterns-2026-12-04`) | 0.266 | 0.394 | 0.084 |
 | Q&A whole questions | most frequent pattern | 0.698 (0.643) | 0.179 | 0.099 |
 | | TF-IDF | 0.823 | 0.258 | 0.177 |
-| | distilroberta | | | |
+| | distilroberta | 0.825 | 0.337 | 0.205 |
 | Thinking Trap (cross-dataset) | most frequent pattern | 0.950 (0.913) | 0.194 | 0.168 |
 | | TF-IDF | 0.909 | 0.380 | 0.270 |
-| | distilroberta | | | |
+| | distilroberta | 0.945 | 0.392 | 0.270 |
 
 What this says so far: TF-IDF tells the **type** apart above chance on both datasets (0.38 top-1 on
 Thinking Trap against 0.19 for the most frequent pattern), but its **detection** doesn't transfer:
@@ -151,6 +151,19 @@ on Thinking Trap it ranks distorted thoughts no better than the base rate. 91% o
 thoughts are distorted, so detection there is a weak test anyway. No pattern reaches 0.8 precision on
 dev, so the TF-IDF model shows nothing in the app. Both datasets have low annotator agreement
 (Shreevastava & Foltz report it; Sharma et al. 2025 discuss it), so expect modest ceilings.
+
+distilroberta (4 epochs, 153 min on CPU, best dev epoch 4, dev macro AP 0.103, dev scores still
+rising at the last epoch): it is better than TF-IDF at telling the **type** apart in-dataset (top-1
+0.394 vs 0.292 on sentences, 0.337 vs 0.258 on questions) and detects above the base rate on Q&A
+(0.266 vs 0.110; 0.825 vs 0.643). Across datasets it gains almost nothing: type top-1 0.392 vs 0.380
+and macro AP 0.270 vs 0.270, and detection AP 0.945 is below the "most frequent pattern" baseline
+(0.950), so it doesn't detect distortion on Thinking Trap beyond what its 91% base rate gives. **No
+pattern reaches 0.8 dev precision with at least 5 hits, so all 10 thresholds are off
+(`labels_on` 0) and the app shows no patterns.** The reported precision, recall and F1 are 0.0
+because nothing is predicted at those thresholds; use the AP columns. Per pattern, the best
+cross-dataset AP is labeling (0.505, base rate 0.177), mind reading (0.369, 0.142) and
+overgeneralization (0.299, 0.196); the weakest are should (0.116, 0.070) and mental filter (0.140,
+0.099).
 
 ## Baseline (no training)
 

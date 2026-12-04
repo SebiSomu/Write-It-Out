@@ -43,8 +43,8 @@ quick check, about 20× slower).
 
 ### Feeling lexicon (optional)
 
-Download NRC VAD (non-commercial licence) and unzip it under `datasets/nrc_vad/` or
-`datasets/nrc-vad/`. Both are git-ignored. Without it, feeling words are stored without
+Download NRC VAD (non-commercial licence) and unzip it under `datasets/lexicons/nrc-vad/` (or
+`datasets/lexicons/nrc_vad/`). Both are git-ignored. Without it, feeling words are stored without
 a position.
 
 ## Run
