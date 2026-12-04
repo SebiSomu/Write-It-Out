@@ -88,9 +88,11 @@ def test_train_save_load_analyze(tiny, csvs, tmp_path, monkeypatch):
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_NEEDS_MODEL", raising=False)
     text = "I woke up late. Then it rained!\nStill, the walk home helped."
     res = inference.analyze(text)
-    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None, "topics": None, "patterns": None} and len(res["sentences"]) == 3
+    assert res["models"] == {"mood": "mood-2026-01-01", "emotions": None, "topics": None, "patterns": None,
+                             "needs": None} and len(res["sentences"]) == 3
     assert "emotions" not in res["sentences"][0]  # untrained model reported as null, not filled in
     assert all(1 <= s["valence"] <= 5 for s in res["sentences"]) and res["shift"] is not None
     assert inference.analyze("")["sentences"] == []
@@ -101,6 +103,7 @@ def test_no_model_is_a_clear_error(tmp_path, monkeypatch):
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_NEEDS_MODEL", raising=False)
     with pytest.raises(inference.ModelNotTrained):
         inference.analyze("Hello.")
 
@@ -182,8 +185,10 @@ def test_emotions_train_save_load_analyze(tiny, goemo, tmp_path, monkeypatch):
     monkeypatch.delenv("WIO_MOOD_MODEL", raising=False)
     monkeypatch.delenv("WIO_EMOTIONS_MODEL", raising=False)
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_NEEDS_MODEL", raising=False)
     res = inference.analyze("Happy day. Sad day.")
-    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01", "topics": None, "patterns": None} and res["entry"] is None
+    assert res["models"] == {"mood": None, "emotions": "emotions-2026-01-01", "topics": None, "patterns": None,
+                             "needs": None} and res["entry"] is None
     assert all(s["emotions"] and all(e["label"] in EMOTIONS for e in s["emotions"]) for s in res["sentences"])
 
 
@@ -265,7 +270,7 @@ def test_topics_encoder_train_and_analyze(tiny, lemotif, tmp_path, monkeypatch):
     assert len(p) == len(TOPICS) and abs(sum(p) - 1) < 1e-4
 
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
-    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS"):
+    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS", "NEEDS"):
         monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
     inference._load_topics.cache_clear()
     res = inference.analyze("I woke up late. Tired day. The walk home helped.")
@@ -280,6 +285,7 @@ def test_topic_model_choice_uses_dev_score(tmp_path, monkeypatch):
         (tmp_path / name / "model.json").write_text(json.dumps({"kind": "topics", "dev_entry_macro_f1": f1}))
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", tmp_path)
     monkeypatch.delenv("WIO_TOPICS_MODEL", raising=False)
+    monkeypatch.delenv("WIO_NEEDS_MODEL", raising=False)
     assert inference.model_dir("topics").name == "topics-2026-01-01"
 
 
@@ -376,10 +382,77 @@ def test_patterns_tfidf_and_encoder_end_to_end(tiny, pattern_data, tmp_path, mon
     assert isinstance(model, PatternClassifier) and len(meta["thresholds"]) == len(pat.LABELS)
 
     monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
-    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS"):
+    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS", "NEEDS"):
         monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
     inference._load_patterns.cache_clear()
     res = inference.analyze("I woke up late. I always ruin everything. The walk home helped.")
     assert res["models"]["patterns"] in ("patterns-tfidf-2026-01-01", "patterns-2026-01-02")
     for p in res["patterns"]:
         assert p["pattern"] in pat.LABELS and p["p"] >= p["threshold"] and p["start"] < p["end"]
+
+
+# ---------- F10 needs ----------
+
+def _tiny_nli(tmp_path, id2label):
+    from transformers import BertForSequenceClassification
+    words = "i had to stay late again my boss decides everything feel forced free".split()
+    vocab = tmp_path / "vocab.txt"
+    vocab.write_text("\n".join(["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]", ".", ",", "'", *words]))
+    tok = BertTokenizerFast(vocab_file=str(vocab), do_lower_case=True)
+    cfg = BertConfig(vocab_size=tok.vocab_size, hidden_size=16, num_hidden_layers=1, num_attention_heads=2,
+                     intermediate_size=32, max_position_embeddings=160, num_labels=3,
+                     id2label=id2label, label2id={v: k for k, v in id2label.items()})
+    torch.manual_seed(0)
+    return BertForSequenceClassification(cfg), tok
+
+
+@pytest.mark.parametrize("id2label", [{0: "contradiction", 1: "entailment", 2: "neutral"},
+                                      {0: "entailment", 1: "neutral", 2: "contradiction"}])
+def test_needs_scores_follow_the_models_label_order(tmp_path, id2label):
+    from writeitout_ml import needs
+    model, tok = _tiny_nli(tmp_path, id2label)
+    nli = needs.NliNeeds(model, tok, {})
+    assert model.config.id2label[nli.entail] == "entailment" and model.config.id2label[nli.contra] == "contradiction"
+    pairs = [("i had to stay late", h) for h in needs.ITEMS["autonomy_frustrated"]]
+    probs = nli.entailment(pairs)
+    with torch.no_grad():
+        enc = tok([p for p, _ in pairs], [h for _, h in pairs], truncation="only_first", max_length=128,
+                  padding=True, return_tensors="pt")
+        logits = model(**enc).logits
+    two_way = torch.softmax(logits[:, [nli.contra, nli.entail]], dim=-1)[:, 1].tolist()
+    assert probs == pytest.approx(two_way, abs=1e-5)
+    rows = nli.sentence_scores(["i had to stay late.", "my boss decides everything."])
+    assert len(rows) == 2 and set(rows[0]) == set(needs.LABELS)
+    # a label's sentence score is the max over its four items
+    assert rows[0]["autonomy_frustrated"] == pytest.approx(max(probs), abs=1e-5)
+
+
+def test_entry_needs_picks_the_best_sentence():
+    from writeitout_ml import needs
+    scores = [{lab: 0.1 for lab in needs.LABELS}, {lab: 0.2 for lab in needs.LABELS}]
+    scores[0]["autonomy_frustrated"] = 0.95
+    out = needs.entry_needs(scores, [(0, 10), (11, 30)])
+    assert out["autonomy_frustrated"] == {"score": 0.95, "start": 0, "end": 10}
+    assert out["competence_satisfied"] == {"score": 0.2, "start": 11, "end": 30}
+    assert needs.entry_needs([], []) == {}
+    assert all(len(v) == 4 for v in needs.ITEMS.values()) and len(needs.ITEMS) == 6
+
+
+def test_needs_in_analyze(tmp_path, monkeypatch):
+    from writeitout_ml import needs
+    model, tok = _tiny_nli(tmp_path, {0: "entailment", 1: "neutral", 2: "contradiction"})
+    out = tmp_path / "checkpoints" / "needs-nli"
+    model.save_pretrained(out)
+    tok.save_pretrained(out)
+    (out / "model.json").write_text(json.dumps({"kind": "needs", "default_threshold": 0.9}))
+    monkeypatch.setattr(inference, "CHECKPOINTS_DIR", out.parent)
+    for k in ("MOOD", "EMOTIONS", "TOPICS", "PATTERNS", "NEEDS"):
+        monkeypatch.delenv(f"WIO_{k}_MODEL", raising=False)
+    inference._load_needs.cache_clear()
+    text = "I had to stay late again. My boss decides everything."
+    res = inference.analyze(text)
+    assert res["models"]["needs"] == "needs-nli" and res["entry"] is None
+    labs = res["needs"]["labels"]
+    assert set(labs) == set(needs.LABELS) and res["needs"]["default_threshold"] == 0.9
+    for v in labs.values():
+        assert 0 <= v["score"] <= 1 and text[v["start"]:v["end"]] in ("I had to stay late again.", "My boss decides everything.")

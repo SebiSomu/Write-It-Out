@@ -8,6 +8,9 @@ Runs every model that has been trained and reports which ones ran:
   sentences that scored highest (see topics.py).
 - patterns (F6, experimental): thinking patterns per sentence, only those above their
   high-precision threshold (see patterns.py). Patterns with no threshold are never reported.
+- needs (F10, experimental): a zero-shot NLI score per Self-Determination Theory need for the
+  whole entry, with the best sentence as evidence (see needs.py). All six scores are returned;
+  the backend decides which to show, because the threshold adapts to the writer's answers.
 
 A model that isn't trained is reported as null, never filled in.
 """
@@ -18,7 +21,7 @@ from pathlib import Path
 from .paths import CHECKPOINTS_DIR
 from .segment import sentences
 
-KINDS = ("mood", "emotions", "topics", "patterns")
+KINDS = ("mood", "emotions", "topics", "patterns", "needs")
 
 
 class ModelNotTrained(RuntimeError):
@@ -65,6 +68,12 @@ def _load_patterns(path: str):
     return patterns.load(Path(path))
 
 
+@lru_cache(maxsize=1)
+def _load_needs(path: str):
+    from .needs import NliNeeds
+    return NliNeeds.load(Path(path))
+
+
 @lru_cache(maxsize=4)
 def _load(path: str):
     from .model import EncoderModel
@@ -72,11 +81,13 @@ def _load(path: str):
 
 
 def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None = None,
-            topics_dir: Path | None = None, patterns_dir: Path | None = None) -> dict:
+            topics_dir: Path | None = None, patterns_dir: Path | None = None,
+            needs_dir: Path | None = None) -> dict:
     dirs = {"mood": Path(mood_dir) if mood_dir else model_dir("mood"),
             "emotions": Path(emotions_dir) if emotions_dir else model_dir("emotions"),
             "topics": Path(topics_dir) if topics_dir else model_dir("topics"),
-            "patterns": Path(patterns_dir) if patterns_dir else model_dir("patterns")}
+            "patterns": Path(patterns_dir) if patterns_dir else model_dir("patterns"),
+            "needs": Path(needs_dir) if needs_dir else model_dir("needs")}
     if not any(dirs.values()):
         raise ModelNotTrained(
             f"No trained models in {CHECKPOINTS_DIR}. Train with `python -m writeitout_ml.train` "
@@ -85,7 +96,7 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
     spans = sentences(text)
     rows = [{"start": s.start, "end": s.end} for s in spans]
     result = {"models": {k: (d.name if d else None) for k, d in dirs.items()}, "sentences": rows,
-              "entry": None, "shift": None, "topics": None, "patterns": None}
+              "entry": None, "shift": None, "topics": None, "patterns": None, "needs": None}
     if not spans:
         return result
     texts = [s.text for s in spans]
@@ -131,4 +142,9 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
                     found.append({"pattern": lab, "p": round(p, 3), "threshold": th,
                                   "start": row["start"], "end": row["end"]})
         result["patterns"] = found
+    if dirs["needs"]:
+        from .needs import entry_needs
+        nli = _load_needs(str(dirs["needs"]))
+        result["needs"] = {"labels": entry_needs(nli.sentence_scores(texts), [(s.start, s.end) for s in spans]),
+                           "default_threshold": nli.threshold}
     return result

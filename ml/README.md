@@ -15,6 +15,7 @@ The models behind Write It Out: **mood (F3)**, valence and arousal for every sen
 | `emotions_eval.py` | Emotions: macro-F1, micro-F1, exact match, per-label P/R/F1; an always-`neutral` baseline. |
 | `topics.py` | Topics: Lemotif loader split, TF-IDF + logistic-regression model, entry windows, pseudo-entry evaluation, `train-tfidf` / `evaluate` commands. |
 | `patterns.py` | Thinking patterns (F6): Therapist Q&A + Thinking Trap loaders, label mapping, TF-IDF model, precision thresholds, `train-tfidf` / `evaluate` commands. |
+| `needs.py` | Needs (F10, experimental): zero-shot NLI with the BPNSFS questionnaire items as hypotheses; `download` / `try` commands. Nothing is trained. |
 | `train_patterns.py` | Thinking patterns: distilroberta multi-label fine-tuning on Q&A sentences; best epoch by dev macro AP. |
 | `train_topics.py` | Topics: distilroberta fine-tuning on Lemotif train; best epoch on dev; entry thresholds on dev pseudo-entries. |
 | `inference.py` | `analyze(text)` runs whichever models are trained: per-sentence mood and emotions with offsets, entry average, first-to-last shift. An untrained model is reported as `null`. |
@@ -164,6 +165,34 @@ because nothing is predicted at those thresholds; use the AP columns. Per patter
 cross-dataset AP is labeling (0.505, base rate 0.177), mind reading (0.369, 0.142) and
 overgeneralization (0.299, 0.196); the weakest are should (0.116, 0.070) and mental filter (0.140,
 0.099).
+
+## Needs (F10, experimental)
+
+`needs.py`. Six labels: autonomy, competence and relatedness, each satisfied or frustrated (SDT
+scores the two separately; Chen et al. 2015). **Nothing is trained.** Each sentence is the premise
+of a zero-shot NLI model; the hypotheses are the 24 items of the Basic Psychological Need
+Satisfaction and Frustration Scale (BPNSFS, Chen et al. 2015), four per label, worded as printed in
+Kuźma et al. 2020 (Frontiers in Psychology, CC BY). A label's score is the highest entailment
+probability over its items and the entry's sentences; entailment is the softmax over the
+contradiction and entailment logits only, as in Hugging Face's multi-label zero-shot pipeline.
+
+Model: `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` (MIT licence, 0.2B parameters, MNLI 0.903 per
+its model card). It needs `sentencepiece` (now in the dependencies).
+
+```
+pip install sentencepiece protobuf
+python -m writeitout_ml.needs download        # about 0.7 GB, once -> checkpoints/needs-nli/
+python -m writeitout_ml.needs try "I had to stay late again. My boss decides everything."
+```
+
+`try` prints the scores per sentence and the time taken. Cost is 24 NLI passes per sentence, so a
+long entry takes noticeably longer to analyse the first time (then it is cached).
+
+**Not evaluated.** There is no public labelled journal data for these needs. The one annotated
+corpus found (Alharthi et al. 2017, tweets with need and satisfaction layers, used by Stajner et al.
+2021, ACL) is not linked publicly. The app therefore shows a need only at score ≥ 0.9 (a choice) and
+lets the writer answer "fits" / "doesn't fit"; after 6 answers on a label (at least 2 of each), that
+label's threshold moves to the one that agrees best with the answers (`backend/app/needs.py`).
 
 ## Baseline (no training)
 

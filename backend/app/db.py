@@ -49,6 +49,16 @@ CREATE TABLE IF NOT EXISTS loop_dismissals (
     entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE
 );
 
+-- F10 (experimental): the writer's answers on needs, with the score and model they answered.
+CREATE TABLE IF NOT EXISTS need_feedback (
+    entry_id    INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+    label       TEXT NOT NULL,
+    fits        INTEGER NOT NULL,
+    score       REAL NOT NULL,
+    model       TEXT NOT NULL,
+    PRIMARY KEY (entry_id, label)
+);
+
 -- F3/F5: cached model output for an entry. Recomputed when the text or the models change.
 CREATE TABLE IF NOT EXISTS analyses (
     entry_id    INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,

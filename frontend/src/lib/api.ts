@@ -146,6 +146,28 @@ export interface EntryPattern {
     end: number;
 }
 
+export interface EntryNeeds {
+    labels: Record<string, { score: number; start: number; end: number }>;
+    default_threshold: number;
+}
+
+export interface NeedThreshold {
+    threshold: number;
+    source: 'default' | 'yours';
+    answers: number;
+    fits: number;
+    doesnt_fit: number;
+    agrees_default: number | null;
+    agrees: number | null;
+}
+
+export interface NeedView {
+    thresholds: Record<string, NeedThreshold>;
+    answers: Record<string, boolean>;
+    min_answers: number;
+    min_each: number;
+}
+
 export type Analysis =
     | {
             available: true;
@@ -160,6 +182,8 @@ export type Analysis =
             safety_overridden: boolean;
             patterns?: EntryPattern[] | null;
             pattern_dismissed: { pattern: string; start: number; end: number }[];
+            needs?: EntryNeeds | null;
+            need_view?: NeedView | null;
         }
     | { available: false; reason: string; safety?: boolean };
 
@@ -387,6 +411,8 @@ export const api = {
     personal: () => request<Personal>('/personal'),
     fixPattern: (id: number, pattern: string, start: number, end: number, dismissed: boolean) =>
         request<void>(`/entries/${id}/patterns`, { method: 'PUT', body: JSON.stringify({ pattern, start, end, dismissed }) }),
+    answerNeed: (id: number, label: string, fits: boolean | null) =>
+        request<void>(`/entries/${id}/needs`, { method: 'PUT', body: JSON.stringify({ label, fits }) }),
     loops: (entryId?: number) => request<Loops>(`/loops${entryId ? `?entry_id=${entryId}` : ''}`),
     fixLoop: (entries: number[], dismissed: boolean) =>
         request<void>('/loops', { method: 'PUT', body: JSON.stringify({ entries, dismissed }) }),

@@ -4,6 +4,7 @@ import EntryTopics from '../components/EntryTopics';
 import SafetyNote from '../components/SafetyNote';
 import EntryPatterns from '../components/EntryPatterns';
 import LoopNote from '../components/LoopNote';
+import EntryNeeds from '../components/EntryNeeds';
 import MoodTrace from '../components/MoodTrace';
 import { api } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
@@ -133,6 +134,18 @@ export default function EntryPage() {
                                                         body={e().body}
                                                         found={found()}
                                                         dismissed={r().pattern_dismissed}
+                                                        highlight={setRange}
+                                                        changed={() => reanalyse()}
+                                                    />
+                                                )}
+                                            </Show>
+                                            <Show when={r().needs && r().need_view ? { found: r().needs!, view: r().need_view! } : undefined}>
+                                                {(n) => (
+                                                    <EntryNeeds
+                                                        entryId={e().id}
+                                                        body={e().body}
+                                                        found={n().found}
+                                                        view={n().view}
                                                         highlight={setRange}
                                                         changed={() => reanalyse()}
                                                     />

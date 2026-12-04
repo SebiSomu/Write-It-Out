@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, loops, markers, people, personal, safety, vault, vocabulary, weekly
+from . import analysis, db, feelings, loops, markers, needs, people, personal, safety, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -209,6 +209,7 @@ def export_all():
         topic_fixes = [dict(r) for r in con.execute("SELECT entry_id, topic, present FROM topic_overrides")]
         pattern_fixes = [dict(r) for r in con.execute("SELECT entry_id, pattern, start_char, end_char FROM pattern_dismissals")]
         loop_fixes = [r["entry_id"] for r in con.execute("SELECT entry_id FROM loop_dismissals")]
+        need_answers = [dict(r) for r in con.execute("SELECT entry_id, label, fits, score, model FROM need_feedback")]
     entries = []
     for r in rows:
         e = dict(r)
@@ -217,7 +218,8 @@ def export_all():
         entries.append(e)
     return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections,
             "topic_corrections": topic_fixes, "pattern_dismissals": pattern_fixes,
-            "loop_dismissals": loop_fixes}
+            "loop_dismissals": loop_fixes,
+            "need_feedback": need_answers}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -234,6 +236,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM safety_overrides")
         con.execute("DELETE FROM pattern_dismissals")
         con.execute("DELETE FROM loop_dismissals")
+        con.execute("DELETE FROM need_feedback")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -404,6 +407,7 @@ def entry_analysis(entry_id: int):
             dismissed = [{"pattern": r["pattern"], "start": r["start_char"], "end": r["end_char"]} for r in con.execute(
                 "SELECT pattern, start_char, end_char FROM pattern_dismissals WHERE entry_id = ?", (entry_id,))]
             return {"available": True, **result, "topic_overrides": fixes, "pattern_dismissed": dismissed,
+                    "need_view": need_view(con, entry_id, result),
                     "about": analysis.about(),
                     "personal": personal_reading(con, entry_id, result), "safety_overridden": state["flagged"]}
         except analysis.Unavailable as e:
@@ -928,4 +932,49 @@ def fix_loop(data: LoopFix):
             con.executemany("INSERT OR IGNORE INTO loop_dismissals (entry_id) VALUES (?)", [(i,) for i in data.entries])
         else:
             con.executemany("DELETE FROM loop_dismissals WHERE entry_id = ?", [(i,) for i in data.entries])
+    return Response(status_code=204)
+
+
+# ---------- F10: needs (experimental) ----------
+
+def need_view(con, entry_id: int, result: dict) -> dict | None:
+    """Per label: the threshold now in use (default or fitted on the writer's answers) and this
+    entry's answer, if any. Which needs to show is score >= threshold; the page applies it."""
+    found = result.get("needs")
+    model = (result.get("models") or {}).get("needs")
+    if not found or not model:
+        return None
+    rows = [dict(r) for r in con.execute("SELECT label, score, fits FROM need_feedback WHERE model = ?", (model,))]
+    mine = {r["label"]: bool(r["fits"]) for r in con.execute(
+        "SELECT label, fits FROM need_feedback WHERE entry_id = ? AND model = ?", (entry_id, model))}
+    return {"thresholds": needs.thresholds(rows, float(found.get("default_threshold", 0.9))), "answers": mine,
+            "min_answers": needs.MIN_ANSWERS, "min_each": needs.MIN_EACH}
+
+
+class NeedAnswer(BaseModel):
+    label: str
+    fits: bool | None  # None removes the answer
+
+
+@app.put("/api/entries/{entry_id}/needs", status_code=204)
+def answer_need(entry_id: int, data: NeedAnswer):
+    """Record whether a need fits this entry, with the score the current model gave it."""
+    if data.label not in needs.LABELS:
+        raise HTTPException(422, "unknown need")
+    with db.connect() as con:
+        body = get_row(con, entry_id)["body"]
+        if data.fits is None:
+            con.execute("DELETE FROM need_feedback WHERE entry_id = ? AND label = ?", (entry_id, data.label))
+            return Response(status_code=204)
+        try:
+            hit = analysis.cached(con, entry_id, body, analysis.current_models())
+        except analysis.Unavailable as e:
+            raise HTTPException(409, str(e))
+        if not hit or not hit.get("needs") or data.label not in hit["needs"]["labels"]:
+            raise HTTPException(409, "Analyse this entry first.")
+        con.execute(
+            "INSERT INTO need_feedback (entry_id, label, fits, score, model) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (entry_id, label) DO UPDATE SET fits = excluded.fits, score = excluded.score, "
+            "model = excluded.model",
+            (entry_id, data.label, int(data.fits), hit["needs"]["labels"][data.label]["score"], hit["models"]["needs"]))
     return Response(status_code=204)
