@@ -10,9 +10,9 @@ sentence. We split again where a lowercase word of 2+ letters ends in . ! or ? a
 word is "I". Capitalised abbreviations (Dr., Mr., Jan.) and dotted ones (e.g.) are untouched;
 "vs." is kept as an abbreviation.
 
-Training and evaluation code for patterns and topics pass journal=False, so the reported results
-stay reproducible; the fix changes 372 sentences in 320 of 2,530 Therapist Q&A questions, so
-retraining with it is a follow-up (IMPROVEMENTS.md).
+Since 2026-12-04 training and evaluation use it too, so entries and training data are split the
+same way. It changed 320 of 2,530 Therapist Q&A questions (372 more sentences) and 20 of 1,471
+Lemotif answers. journal=False gives plain pysbd, to reproduce results reported before that date.
 """
 import re
 from dataclasses import dataclass

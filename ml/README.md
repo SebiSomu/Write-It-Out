@@ -18,6 +18,7 @@ The models behind Write It Out: **mood (F3)**, valence and arousal for every sen
 | `needs.py` | Needs (F10, experimental): zero-shot NLI with the BPNSFS questionnaire items as hypotheses; `download` / `try` commands. Nothing is trained. |
 | `train_patterns.py` | Thinking patterns: distilroberta multi-label fine-tuning on Q&A sentences; best epoch by dev macro AP. |
 | `train_topics.py` | Topics: distilroberta fine-tuning on Lemotif train; best epoch on dev; entry thresholds on dev pseudo-entries. |
+| `negation.py` | Negation check: hand-written sentence / negated-sentence pairs; does mood, emotions or needs move the right way? |
 | `inference.py` | `analyze(text)` runs whichever models are trained: per-sentence mood and emotions with offsets, entry average, first-to-last shift. An untrained model is reported as `null`. |
 
 ## Setup
@@ -54,6 +55,51 @@ distilroberta-base, 4 epochs on CPU (about 2.5 h), best dev epoch 3 (dev mean r 
   The app does not show arousal.
 - Eval-set MAE is high because of the label-spread issue below; r is the fairer number there.
   The eval-set r is not comparable with EmoBank's (consistent LLM labels, diary-like text).
+
+## Negation check
+
+`negation.py`, pairs in `backend/datasets/eval_set/negation_pairs.csv`: 88 pairs of a sentence and
+the same sentence negated, written by Claude (an LLM) on 2026-12-04, not taken from a corpus. 64 have
+a mood direction (33 pleasant, 31 unpleasant), 30 an emotion label, 24 a need. Kinds of negation:
+not, n't, never, nothing, nobody, none, no, no longer, hardly, double negation ("not unhappy"),
+negation outside the clause ("I don't think it went well"), far from, not exactly, without, and
+long sentences. The expected direction is mechanical (negating a pleasant sentence should lower
+valence), but the pairs are one writer's sentences and easier than real entries.
+
+```
+python -m writeitout_ml.negation            # every trained model; --only mood needs; --json out.json
+```
+
+Results (2026-12-04):
+
+| Model | Moved the right way | Mean shift |
+|---|---|---|
+| mood `mood-2026-12-03` (valence) | 64/64 | +1.08 on 1–5 |
+| needs `needs-nli` (two_way), target label | 24/24 | +0.81 |
+| emotions | not trained yet | |
+
+- **Mood: right direction, but negated unpleasant sentences stop short of neutral.** By the app's
+  own wording rule (within 0.2 of 3.0 is "about neutral"), the 31 negated unpleasant sentences read:
+  about neutral 23, unpleasant 6, pleasant 2 (mean 2.92). Still unpleasant: "I'm not sad about the
+  move" 2.63, "I wasn't angry at my brother" 2.66, "I no longer feel guilty about it" 2.65, "I don't
+  think she's angry with me" 2.46, "I wasn't unable to focus at all" 2.41, "I didn't cry after the
+  phone call" 2.28. Short forms do the same: "I'm not angry." 2.75 against "I'm angry." 1.51, and
+  "I'm not upset with her anymore." 2.54. A resolved feeling still reads a little unpleasant, which
+  matters where 3.0 is a cut-off (stuck loops use valence < 3.0).
+- Negated pleasant sentences mostly read unpleasant (30 of 33, mean 2.49), as expected. One clear
+  miss of landing: "I can't honestly say I enjoyed it." reads pleasant (3.66), though lower than the
+  affirmed 4.03.
+- **Needs: negating one pole pushes the other pole over 0.9.** The target label fell below 0.9 in 23
+  of the 24 pairs that reached it. But with `two_way` scoring, the opposite label of the same need
+  reached ≥ 0.9 in 22 of 24 negated sentences: "I wasn't forced to stay late at work again." gives
+  autonomy_satisfied 0.94, "Nobody ignored me at the party." relatedness_satisfied 0.99. Some of
+  these are right ("My friends don't really care about me." → relatedness_frustrated 1.00), some
+  overreach. Dropping neutral makes the model pick between "entailed" and "contradicted", so "not X"
+  becomes "the opposite of X". With `three_way` it happens in 3 of 24, but then only 7 of 24
+  affirmed sentences reach 0.9 (and real entries scored below 0.1, see Needs), so `two_way` stays.
+  The writer's "doesn't fit" answers raise that label's threshold; this is why they matter.
+- A pass here means no failure was found on easy, explicit pairs. It doesn't show the models handle
+  negation in real entries.
 
 ## Using the models in the app
 
@@ -98,10 +144,16 @@ python -m writeitout_ml.topics evaluate --model checkpoints/topics-YYYY-MM-DD --
 | Model | Sub-entry accuracy | Sub-entry macro-F1 | Pseudo-entry macro-F1 |
 |---|---|---|---|
 | Always the most frequent topic | 0.173 | 0.027 | 0.050 |
-| TF-IDF + logistic regression | 0.668 | 0.583 | 0.630 |
-| distilroberta (5 epochs on CPU, 47 min, best dev epoch 4: dev macro-F1 0.859) | 0.818 | 0.796 | 0.771 |
+| TF-IDF + logistic regression | 0.668 | 0.583 | 0.632 |
+| distilroberta (5 epochs on CPU, 47 min, best dev epoch 4: dev macro-F1 0.859) | 0.818 | 0.796 | 0.771* |
 
 Test sets are small (214 sub-entries, 71 pseudo-entries), so differences of a few points are noise.
+
+Sentence splitting changed on 2026-12-04 (`segment.py`: split before "I" after ordinary words such as
+"me"). It changes the windows of 3 of 71 test pseudo-entries; sub-entry scores don't use windows.
+TF-IDF pseudo-entry macro-F1 moved from 0.630 to 0.632 (re-tuned thresholds give the same).
+*distilroberta's 0.771 is from the old splitting; re-evaluate with `topics evaluate --model
+checkpoints/topics-2026-12-03 --on lemotif-entries`.
 Weak topics for TF-IDF: love (0.32), recreation (0.36), school (2 test examples).
 Weak topics for distilroberta (pseudo-entry F1): school (0.57, but only 2 examples), recreation (0.57),
 love (0.58), friends (0.67, recall 0.58). Strongest: sleep, work, food. Exact topic-set match on
@@ -115,8 +167,9 @@ real-style entries it missed "faith" in a church entry and "school" in an exam e
 - **Train / dev / in-dataset test:** Therapist Q&A annotated by Shreevastava & Foltz (2021),
   `backend/datasets/patterns/Annotated_data.csv` (2,530 patient questions). Sentences inside the part the
   annotators marked get the question's dominant (+ secondary) pattern; all other sentences count as
-  "no pattern". Split 70/15/15 by question id: 16,045 / 3,082 / 3,551 sentences, about 1 in 9 marked.
-  14 questions whose marked part couldn't be matched to sentences are left out.
+  "no pattern". Split 70/15/15 by question id: 16,320 / 3,155 / 3,609 sentences, about 1 in 9 marked.
+  10 questions whose marked part couldn't be matched to sentences are left out. (With plain pysbd,
+  before 2026-12-04: 16,045 / 3,082 / 3,551 and 14 left out; see `segment.py`.)
 - **Cross-dataset test:** Thinking Trap (Sharma et al. 2023), 908 thoughts after mapping its labels onto
   the 10 patterns (`THINKING_TRAP_MAP`). Never used for training or tuning.
 - **Shown in the app** only above a per-pattern threshold tuned on dev for precision ≥ 0.8 (with ≥ 5
@@ -136,17 +189,22 @@ type top-1 is, among truly distorted units, how often the highest-scoring patter
 
 | Test set | Model | Detection AP (base rate) | Type top-1 | Macro AP |
 |---|---|---|---|---|
-| Q&A sentences (in-dataset) | most frequent pattern | 0.120 (0.110) | 0.256 | 0.019 |
-| | TF-IDF + logistic regression | 0.211 | 0.292 | 0.058 |
-| | distilroberta (`patterns-2026-12-04`) | 0.266 | 0.394 | 0.084 |
+| Q&A sentences (in-dataset) | most frequent pattern | 0.122 (0.111) | 0.261 | 0.019 |
+| | TF-IDF + logistic regression | 0.216 | 0.281 | 0.058 |
+| | distilroberta (`patterns-2026-12-04`)* | 0.266 (0.110) | 0.394 | 0.084 |
 | Q&A whole questions | most frequent pattern | 0.698 (0.643) | 0.179 | 0.099 |
-| | TF-IDF | 0.823 | 0.258 | 0.177 |
-| | distilroberta | 0.825 | 0.337 | 0.205 |
+| | TF-IDF | 0.818 | 0.266 | 0.179 |
+| | distilroberta* | 0.825 | 0.337 | 0.205 |
 | Thinking Trap (cross-dataset) | most frequent pattern | 0.950 (0.913) | 0.194 | 0.168 |
-| | TF-IDF | 0.909 | 0.380 | 0.270 |
-| | distilroberta | 0.945 | 0.392 | 0.270 |
+| | TF-IDF | 0.907 | 0.372 | 0.267 |
+| | distilroberta* | 0.945 | 0.392 | 0.270 |
 
-What this says so far: TF-IDF tells the **type** apart above chance on both datasets (0.38 top-1 on
+Majority and TF-IDF rows use the current splitting. *distilroberta was trained and evaluated with
+plain pysbd (before 2026-12-04), on 16,045 / 3,082 / 3,551 sentences; retrain it to compare like
+with like. Old TF-IDF numbers, same split as distilroberta: 0.211 / 0.292 / 0.058 (sentences),
+0.823 / 0.258 / 0.177 (questions), 0.909 / 0.380 / 0.270 (Thinking Trap).
+
+What this says so far: TF-IDF tells the **type** apart above chance on both datasets (0.37 top-1 on
 Thinking Trap against 0.19 for the most frequent pattern), but its **detection** doesn't transfer:
 on Thinking Trap it ranks distorted thoughts no better than the base rate. 91% of Thinking Trap
 thoughts are distorted, so detection there is a weak test anyway. No pattern reaches 0.8 precision on
@@ -154,7 +212,7 @@ dev, so the TF-IDF model shows nothing in the app. Both datasets have low annota
 (Shreevastava & Foltz report it; Sharma et al. 2025 discuss it), so expect modest ceilings.
 
 distilroberta (4 epochs, 153 min on CPU, best dev epoch 4, dev macro AP 0.103, dev scores still
-rising at the last epoch): it is better than TF-IDF at telling the **type** apart in-dataset (top-1
+rising at the last epoch; compared here with TF-IDF on the same old split): it is better than TF-IDF at telling the **type** apart in-dataset (top-1
 0.394 vs 0.292 on sentences, 0.337 vs 0.258 on questions) and detects above the base rate on Q&A
 (0.266 vs 0.110; 0.825 vs 0.643). Across datasets it gains almost nothing: type top-1 0.392 vs 0.380
 and macro AP 0.270 vs 0.270, and detection AP 0.945 is below the "most frequent pattern" baseline
@@ -187,7 +245,10 @@ python -m writeitout_ml.needs try "I had to stay late again. My boss decides eve
 
 `try` prints the scores per sentence under both entailment scorings (`two_way`, which drops
 neutral as Hugging Face's pipeline does, and `three_way`, which keeps it) and the time taken. The
-app uses the one named in `checkpoints/needs-nli/model.json` (`entailment`, default `two_way`). Cost is 24 NLI passes per sentence, so a
+app uses the one named in `checkpoints/needs-nli/model.json` (`entailment`, default `two_way`).
+On a 6-sentence test text `three_way` put every score below 0.1 (the model reads most
+sentence/item pairs as neutral) and ranked the right need first in 5 of 6 sentences, against 6 of 6
+for `two_way`, so the app uses `two_way`. Cost is 24 NLI passes per sentence, so a
 long entry takes noticeably longer to analyse the first time (then it is cached).
 
 **Not evaluated.** There is no public labelled journal data for these needs. The one annotated

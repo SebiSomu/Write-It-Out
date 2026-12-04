@@ -11,7 +11,7 @@ package at another copy of this folder.
 | `topics/` | `lemotif.csv` | Topics model (F8) |
 | `patterns/` | `Annotated_data.csv`, `Therapist_responses.csv`, `Psych_data.csv`, `thinking_traps.csv`, `cognitive_reframing.csv`, `README.md` (the Kaggle dataset's own) | Thinking patterns (F6): train/dev/test (Therapist Q&A) and cross-dataset test (Thinking Trap) |
 | `lexicons/nrc-vad/` | NRC VAD Lexicon v2.1 | Placing feeling words on the mood map (F2, F11) |
-| `eval_set/` | `eval_labels.csv`, `eval_master.csv`, `real_world_worry.csv` | The 388-sentence evaluation set (labels by Claude, an LLM) and the file its sentences were drawn from |
+| `eval_set/` | `eval_labels.csv`, `eval_master.csv`, `real_world_worry.csv`, `negation_pairs.csv` | The 388-sentence evaluation set (labels by Claude, an LLM) and the file its sentences were drawn from; 88 sentence / negated-sentence pairs written by Claude for the negation check (`ml/writeitout_ml/negation.py`) |
 | `scripts/` | `convert.py`, `make_eval_set.py`, `eval_agreement.py` | Rebuild the CSVs from raw downloads; draw the evaluation set; labeler agreement |
 
 `SOURCES.md` says where every file came from and `LICENSES.md` what each licence allows. Several files

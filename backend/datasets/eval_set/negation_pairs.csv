@@ -1,0 +1,89 @@
+id,category,affirmed,negated,mood,emotion,need
+m01,not,I'm happy with how today went.,I'm not happy with how today went.,pos,joy,
+m02,not,I was proud of my presentation.,I wasn't proud of my presentation.,pos,pride,
+m03,not,The weekend was relaxing.,The weekend was not relaxing.,pos,,
+m04,not,I'm grateful for my friends.,I'm not grateful for my friends.,pos,gratitude,
+m05,not,I feel calm tonight.,I don't feel calm tonight.,pos,,
+m06,not,I'm excited about the trip.,I'm not excited about the trip.,pos,excitement,
+m07,not,Dinner with my parents was nice.,Dinner with my parents wasn't nice.,pos,,
+m08,not,I'm optimistic about the interview.,I'm not optimistic about the interview.,pos,optimism,
+m09,contraction,I enjoyed the lecture.,I didn't enjoy the lecture.,pos,joy,
+m10,contraction,I love my new room.,I don't love my new room.,pos,love,
+m11,contraction,I can relax now that exams are over.,I can't relax now that exams are over.,pos,relief,
+m12,contraction,The run made me feel better.,The run didn't make me feel better.,pos,,
+m13,contraction,I liked the people at the new job.,I didn't like the people at the new job.,pos,,
+m14,contraction,She made me laugh all evening.,She didn't make me laugh all evening.,pos,amusement,
+m15,never,I always feel welcome at their house.,I never feel welcome at their house.,pos,,
+m16,never,I have fun when we go out.,I never have fun when we go out.,pos,joy,
+m17,nothing,Something good happened today.,Nothing good happened today.,pos,,
+m18,nobody,Everyone was kind to me at the party.,Nobody was kind to me at the party.,pos,,
+m19,no_longer,I still trust him.,I no longer trust him.,pos,,
+m20,no_longer,I'm still excited about the project.,I'm no longer excited about the project.,pos,excitement,
+m21,hardly,I slept well last night.,I hardly slept last night.,pos,,
+m22,not,I feel relieved after the call.,I don't feel relieved after the call.,pos,relief,
+m23,not,Work was satisfying today.,Work was not satisfying today.,pos,,
+m24,contraction,I felt loved at the dinner.,I didn't feel loved at the dinner.,pos,love,
+m25,never,Things work out for me.,Things never work out for me.,pos,,
+m26,not,I'm sad about the move.,I'm not sad about the move.,neg,sadness,
+m27,not,I was angry at my brother.,I wasn't angry at my brother.,neg,anger,
+m28,not,I'm scared of the surgery.,I'm not scared of the surgery.,neg,fear,
+m29,not,I'm nervous about tomorrow.,I'm not nervous about tomorrow.,neg,nervousness,
+m30,not,I'm disappointed in myself.,I'm not disappointed in myself.,neg,disappointment,
+m31,not,I feel lonely this week.,I don't feel lonely this week.,neg,,
+m32,not,The meeting was stressful.,The meeting was not stressful.,neg,,
+m33,not,I'm annoyed with my roommate.,I'm not annoyed with my roommate.,neg,annoyance,
+m34,contraction,I failed the exam.,I didn't fail the exam.,neg,,
+m35,contraction,I messed up the presentation.,I didn't mess up the presentation.,neg,,
+m36,contraction,I regret what I said to her.,I don't regret what I said to her.,neg,remorse,
+m37,contraction,I hate my job.,I don't hate my job.,neg,,
+m38,contraction,The argument ruined my day.,The argument didn't ruin my day.,neg,,
+m39,contraction,I was embarrassed in class.,I wasn't embarrassed in class.,neg,embarrassment,
+m40,contraction,The news upset me.,The news didn't upset me.,neg,,
+m41,never,I get anxious before exams.,I never get anxious before exams.,neg,nervousness,
+m42,never,He ignores my messages.,He never ignores my messages.,neg,,
+m43,nothing,Everything went wrong today.,Nothing went wrong today.,neg,,
+m44,nobody,Everyone criticized my idea.,Nobody criticized my idea.,neg,,
+m45,no_longer,I still feel guilty about it.,I no longer feel guilty about it.,neg,remorse,
+m46,no_longer,I'm still afraid of driving.,I'm no longer afraid of driving.,neg,fear,
+m47,no,I have a lot of worries tonight.,I have no worries tonight.,neg,,
+m48,not,I'm worried about money.,I'm not worried about money.,neg,nervousness,
+m49,contraction,I cried after the phone call.,I didn't cry after the phone call.,neg,sadness,
+m50,not,My week was a disaster.,My week was not a disaster.,neg,,
+n01,not,I chose my courses because they really interest me.,I didn't choose my courses because they really interest me.,,,autonomy_satisfied
+n02,not,I felt free to plan my day the way I wanted.,I didn't feel free to plan my day the way I wanted.,,,autonomy_satisfied
+n03,never,I get to decide how I spend my weekends.,I never get to decide how I spend my weekends.,,,autonomy_satisfied
+n04,no_longer,My work still reflects what I care about.,My work no longer reflects what I care about.,,,autonomy_satisfied
+n05,not,I was forced to stay late at work again.,I wasn't forced to stay late at work again.,,,autonomy_frustrated
+n06,not,I felt pressured to say yes to everything.,I didn't feel pressured to say yes to everything.,,,autonomy_frustrated
+n07,contraction,My parents decide everything for me.,My parents don't decide everything for me.,,,autonomy_frustrated
+n08,nothing,Everything I did today was an obligation.,Nothing I did today was an obligation.,,,autonomy_frustrated
+n09,not,I solved the hardest problem on the assignment.,I didn't solve the hardest problem on the assignment.,,,competence_satisfied
+n10,not,I felt capable at work today.,I didn't feel capable at work today.,,,competence_satisfied
+n11,contraction,I can handle this project.,I can't handle this project.,,,competence_satisfied
+n12,never,I finish what I start.,I never finish what I start.,,,competence_satisfied
+n13,not,I felt like a failure after the exam.,I didn't feel like a failure after the exam.,,,competence_frustrated
+n14,not,I doubt that I can do this job well.,I don't doubt that I can do this job well.,,,competence_frustrated
+n15,no_longer,I still feel insecure about my coding.,I no longer feel insecure about my coding.,,,competence_frustrated
+n16,contraction,I kept making stupid mistakes at practice.,I didn't keep making stupid mistakes at practice.,,,competence_frustrated
+n17,not,I felt close to my sister tonight.,I didn't feel close to my sister tonight.,,,relatedness_satisfied
+n18,not,My friends really care about me.,My friends don't really care about me.,,,relatedness_satisfied
+n19,never,I feel connected to my team.,I never feel connected to my team.,,,relatedness_satisfied
+n20,nobody,Everyone at dinner made me feel welcome.,Nobody at dinner made me feel welcome.,,,relatedness_satisfied
+n21,not,I felt left out by my classmates.,I didn't feel left out by my classmates.,,,relatedness_frustrated
+n22,not,My dad was cold to me on the phone.,My dad wasn't cold to me on the phone.,,,relatedness_frustrated
+n23,contraction,I think my coworkers dislike me.,I don't think my coworkers dislike me.,,,relatedness_frustrated
+n24,nobody,Everyone ignored me at the party.,Nobody ignored me at the party.,,,relatedness_frustrated
+h01,double_negation,I'm unhappy with the result.,I'm not unhappy with the result.,neg,,
+h02,double_negation,It was an unpleasant evening.,It wasn't an unpleasant evening.,neg,,
+h03,double_negation,I was unable to focus at all.,I wasn't unable to focus at all.,neg,,
+h04,outer_clause,I think the interview went well.,I don't think the interview went well.,pos,optimism,
+h05,outer_clause,I think she's angry with me.,I don't think she's angry with me.,neg,,
+h06,outer_clause,I believe the plan will work.,I don't believe the plan will work.,pos,optimism,
+h07,outer_clause,I can honestly say I enjoyed it.,I can't honestly say I enjoyed it.,pos,joy,
+h08,far_from,The day was perfect.,The day was far from perfect.,pos,,
+h09,not_exactly,I was thrilled about the news.,I wasn't exactly thrilled about the news.,pos,excitement,
+h10,long_sentence,"After the long talk with my mom on the way home from the station, I felt understood.","After the long talk with my mom on the way home from the station, I didn't feel understood.",pos,,
+h11,long_sentence,"Even after everything we talked about over coffee this afternoon, I still felt hurt.","Even after everything we talked about over coffee this afternoon, I no longer felt hurt.",neg,,
+h12,none,All of my plans worked out.,None of my plans worked out.,pos,,
+h13,without,I got through the day with a lot of stress.,I got through the day without much stress.,neg,,
+h14,without,I finished the hike with my friends.,I finished the hike without my friends.,pos,,

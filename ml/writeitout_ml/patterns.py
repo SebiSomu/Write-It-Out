@@ -107,7 +107,7 @@ def load_tqa(split: str, unit: str = "sentence", root: Path | None = None) -> li
             out.append(Unit(qid, qid, r["Patient Question"], labels))
             continue
         span = _norm(r["Distorted part"])
-        sents = sentences(r["Patient Question"], journal=False)  # as trained; see segment.py
+        sents = sentences(r["Patient Question"])
         marked = [s for s in sents if span and (_norm(s.text) in span or (len(s.text) > 20 and span in _norm(s.text)))]
         if span and not marked:
             continue  # marked part couldn't be matched to sentences (14 questions): skip, don't guess
@@ -332,7 +332,7 @@ def evaluate(model, on: str) -> dict:
         units = load_tqa("test", unit="question")
         probs = []
         for u in units:
-            sents = [s.text for s in sentences(u.text, journal=False)] or [u.text]
+            sents = [s.text for s in sentences(u.text)] or [u.text]
             ps = model.predict_proba(sents)
             probs.append([max(p[j] for p in ps) for j in range(len(LABELS))])
     else:

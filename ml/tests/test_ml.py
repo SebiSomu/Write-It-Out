@@ -483,3 +483,53 @@ def test_needs_three_way_counts_neutral(tmp_path):
     assert all(t <= w + 1e-6 for t, w in zip(both["three_way"], both["two_way"]))  # neutral only takes away
     with pytest.raises(ValueError):
         needs.NliNeeds(model, tok, {"entailment": "bogus"})
+
+
+def test_negation_pairs_file_is_valid():
+    from writeitout_ml.data import EMOTIONS
+    from writeitout_ml.needs import LABELS
+    from writeitout_ml.negation import load_pairs
+    pairs = load_pairs()
+    assert len({p["id"] for p in pairs}) == len(pairs)
+    for p in pairs:
+        assert p["affirmed"] != p["negated"]
+        assert p["mood"] or p["emotion"] or p["need"], p["id"]
+        assert not p["emotion"] or p["emotion"] in EMOTIONS, p["id"]
+        assert not p["need"] or p["need"] in LABELS, p["id"]
+
+
+def test_negation_mood_direction_and_landing():
+    from writeitout_ml.negation import score_mood
+    pairs = [{"id": "a", "category": "not", "affirmed": "happy", "negated": "not happy", "mood": "pos"},
+             {"id": "b", "category": "not", "affirmed": "sad", "negated": "not sad", "mood": "neg"},
+             {"id": "c", "category": "never", "affirmed": "calm", "negated": "never calm", "mood": "pos"}]
+    vals = {"happy": 4.0, "not happy": 2.5, "sad": 1.5, "not sad": 3.0, "calm": 3.5, "never calm": 3.6}
+    s = score_mood(pairs, lambda ts: [vals[t] for t in ts])
+    assert (s["n"], s["right_way"]) == (3, 2)
+    assert [w["id"] for w in s["wrong"]] == ["c"]
+    assert s["by_category"]["not"]["right_way"] == 2
+    assert s["negated_reads"]["neg"] == {"pleasant": 0, "about neutral": 1, "unpleasant": 0}
+    assert s["negated_reads"]["pos"]["unpleasant"] == 1 and s["negated_reads"]["pos"]["pleasant"] == 1
+
+
+def test_negation_needs_threshold_counts():
+    from writeitout_ml.negation import score_needs
+    pairs = [{"id": "x", "category": "not", "affirmed": "A", "negated": "nA", "need": "autonomy_satisfied"},
+             {"id": "y", "category": "not", "affirmed": "B", "negated": "nB", "need": "relatedness_frustrated"}]
+    base = {"autonomy_satisfied": 0.0, "autonomy_frustrated": 0.0,
+            "relatedness_satisfied": 0.0, "relatedness_frustrated": 0.0}
+    sc = {"A": {**base, "autonomy_satisfied": 0.95}, "nA": {**base, "autonomy_satisfied": 0.2, "autonomy_frustrated": 0.97},
+          "B": {**base, "relatedness_frustrated": 0.5}, "nB": {**base, "relatedness_frustrated": 0.6}}
+    s = score_needs(pairs, lambda ts: [sc[t] for t in ts], 0.9)
+    assert s["right_way"] == 1 and s["wrong"][0]["id"] == "y"
+    assert (s["reached_when_affirmed"], s["below_when_negated"]) == (1, 1)
+    assert s["rows"][0]["opposite"] == "autonomy_frustrated" and s["rows"][0]["opposite_negated"] == 0.97
+
+
+def test_negation_emotions_dropped():
+    from writeitout_ml.negation import score_emotions
+    pairs = [{"id": "e", "category": "not", "affirmed": "angry", "negated": "not angry", "emotion": "anger"}]
+    labels, th = ["anger", "joy"], [0.5, 0.5]
+    probs = {"angry": [0.9, 0.0], "not angry": [0.3, 0.0]}
+    s = score_emotions(pairs, lambda ts: [probs[t] for t in ts], labels, th)
+    assert (s["right_way"], s["chosen_when_affirmed"], s["dropped"]) == (1, 1, 1)
