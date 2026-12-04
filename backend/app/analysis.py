@@ -42,7 +42,13 @@ def current_models() -> dict[str, str | None]:
     found = {k: inference.model_dir(k) for k in inference.KINDS}
     if not any(found.values()):
         raise Unavailable("No model has been trained yet. See ml/README.md to train one.")
-    return {k: (d.name if d else None) for k, d in found.items()}
+    out = {k: (d.name if d else None) for k, d in found.items()}
+    try:  # how entries are split into sentences; a change makes cached analyses stale
+        from writeitout_ml.segment import VERSION
+        out["segmenter"] = VERSION
+    except ImportError:
+        pass
+    return out
 
 
 def run(text: str) -> dict:

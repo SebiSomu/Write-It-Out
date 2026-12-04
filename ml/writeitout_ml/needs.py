@@ -12,9 +12,13 @@ scale's authors meant by each need. A label's score for a sentence is the highes
 probability over its four items; its score for the entry is the highest over sentences, and that
 sentence is returned as the evidence.
 
-Entailment probability follows Hugging Face's multi-label zero-shot pipeline: softmax over the
-model's contradiction and entailment logits only (neutral is dropped). The label order is read
-from the model's own config, never assumed.
+Entailment probability, two ways (model.json "entailment" picks one; `try` prints both):
+- "two_way": softmax over the contradiction and entailment logits only (neutral dropped), as in
+  Hugging Face's multi-label zero-shot pipeline. On the first real test, unrelated needs often
+  scored 0.75-0.89, close to the 0.9 threshold.
+- "three_way": softmax over all three labels, so "neutral" (the sentence says nothing about this)
+  takes probability away from entailment.
+The label order is read from the model's own config, never assumed.
 
 Nothing here is trained and there is no labelled journal data to test it on. One annotated
 corpus exists (Alharthi et al. 2017, tweets; used by Stajner et al. 2021, ACL) but isn't linked
@@ -106,6 +110,9 @@ class NliNeeds:
             raise ValueError(f"model has no entailment label: {id2label}")
         self.items = meta.get("items") or ITEMS
         self.threshold = float(meta.get("default_threshold", DEFAULT_THRESHOLD))
+        self.mode = meta.get("entailment", "two_way")
+        if self.mode not in ("two_way", "three_way"):
+            raise ValueError(f"unknown entailment mode {self.mode!r}")
 
     @classmethod
     def load(cls, path: Path) -> "NliNeeds":
@@ -114,25 +121,29 @@ class NliNeeds:
         return cls(AutoModelForSequenceClassification.from_pretrained(path), AutoTokenizer.from_pretrained(path), meta)
 
     @torch.no_grad()
-    def entailment(self, pairs: list[tuple[str, str]]) -> list[float]:
-        out: list[float] = []
+    def entailment(self, pairs: list[tuple[str, str]], mode: str | None = None) -> list[float]:
+        return self.entailment_both(pairs)[mode or self.mode]
+
+    @torch.no_grad()
+    def entailment_both(self, pairs: list[tuple[str, str]]) -> dict[str, list[float]]:
+        out: dict[str, list[float]] = {"two_way": [], "three_way": []}
         for i in range(0, len(pairs), BATCH):
             chunk = pairs[i:i + BATCH]
             enc = self.tokenizer([p for p, _ in chunk], [h for _, h in chunk], truncation="only_first",
                                  max_length=MAX_LENGTH, padding=True, return_tensors="pt")
             logits = self.model(**enc).logits
-            if self.contra is not None:
-                probs = torch.softmax(logits[:, [self.contra, self.entail]], dim=-1)[:, 1]
-            else:
-                probs = torch.softmax(logits, dim=-1)[:, self.entail]
-            out.extend(probs.tolist())
+            three = torch.softmax(logits, dim=-1)[:, self.entail]
+            two = torch.softmax(logits[:, [self.contra, self.entail]], dim=-1)[:, 1] if self.contra is not None else three
+            out["two_way"].extend(two.tolist())
+            out["three_way"].extend(three.tolist())
         return out
 
-    def sentence_scores(self, texts: list[str]) -> list[dict[str, float]]:
+    def sentence_scores(self, texts: list[str], mode: str | None = None,
+                        _probs: list[float] | None = None) -> list[dict[str, float]]:
         """Per sentence, per label: max entailment over that label's items."""
         hyps = [(lab, h) for lab in LABELS for h in self.items[lab]]
         pairs = [(t, h) for t in texts for _, h in hyps]
-        probs = self.entailment(pairs) if pairs else []
+        probs = _probs if _probs is not None else (self.entailment(pairs, mode) if pairs else [])
         rows = []
         for k in range(len(texts)):
             row = probs[k * len(hyps):(k + 1) * len(hyps)]
@@ -167,7 +178,7 @@ def download(model_id: str = DEFAULT_MODEL, out: Path | None = None) -> Path:
     (out / "model.json").write_text(json.dumps({
         "kind": "needs", "base_model": model_id, "trained_on": None,
         "method": "zero-shot NLI, BPNSFS items as hypotheses (Chen et al. 2015; wording from Kuzma et al. 2020)",
-        "labels": list(LABELS), "items": ITEMS, "default_threshold": DEFAULT_THRESHOLD,
+        "labels": list(LABELS), "items": ITEMS, "default_threshold": DEFAULT_THRESHOLD, "entailment": "two_way",
         "id2label": {str(k): v for k, v in model.config.id2label.items()},
         "downloaded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }, indent=2), encoding="utf-8")
@@ -190,16 +201,21 @@ def main() -> None:
     from .segment import sentences
     nli = NliNeeds.load(args.model)
     spans = sentences(args.text)
+    texts = [s.text for s in spans]
+    pairs = [(t, h) for t in texts for lab in LABELS for h in nli.items[lab]]
     t0 = time.perf_counter()
-    rows = nli.sentence_scores([s.text for s in spans])
+    both = nli.entailment_both(pairs) if pairs else {"two_way": [], "three_way": []}
     took = time.perf_counter() - t0
-    for s, row in zip(spans, rows):
+    two = nli.sentence_scores(texts, _probs=both["two_way"])
+    three = nli.sentence_scores(texts, _probs=both["three_way"])
+    print(f"{'':28s} two_way  three_way   (in use: {nli.mode}; < = at or above {nli.threshold})")
+    for s, a, b in zip(spans, two, three):
         print(s.text)
         for lab in LABELS:
-            mark = " <" if row[lab] >= nli.threshold else ""
-            print(f"    {lab:24s} {row[lab]:.3f}{mark}")
-    print(f"{len(spans)} sentences x {sum(len(v) for v in nli.items.values())} items in {took:.1f} s "
-          f"(threshold {nli.threshold})")
+            ma = "<" if a[lab] >= nli.threshold else " "
+            mb = "<" if b[lab] >= nli.threshold else " "
+            print(f"    {lab:24s} {a[lab]:.3f} {ma}   {b[lab]:.3f} {mb}")
+    print(f"{len(spans)} sentences x {sum(len(v) for v in nli.items.values())} items in {took:.1f} s")
 
 
 if __name__ == "__main__":

@@ -81,9 +81,10 @@ def pseudo_entries(rows: list[LabeledText], group: int = GROUP) -> list[tuple[st
     return out
 
 
-def windows(text: str, size: int = WINDOW) -> list[tuple[int, int]]:
-    """(start, end) offsets of overlapping windows of `size` sentences (one window if shorter)."""
-    spans = sentences(text)
+def windows(text: str, size: int = WINDOW, journal: bool = True) -> list[tuple[int, int]]:
+    """(start, end) offsets of overlapping windows of `size` sentences (one window if shorter).
+    journal=False: pysbd's splitting as used when the thresholds were tuned (see segment.py)."""
+    spans = sentences(text, journal=journal)
     if not spans:
         return []
     if len(spans) <= size:
@@ -91,9 +92,9 @@ def windows(text: str, size: int = WINDOW) -> list[tuple[int, int]]:
     return [(spans[i].start, spans[i + size - 1].end) for i in range(len(spans) - size + 1)]
 
 
-def entry_scores(model, text: str) -> tuple[list[tuple[int, int]], list[float]]:
+def entry_scores(model, text: str, journal: bool = True) -> tuple[list[tuple[int, int]], list[float]]:
     """Windows and, per topic, the best window probability."""
-    wins = windows(text)
+    wins = windows(text, journal=journal)
     if not wins:
         return [], [0.0] * len(TOPICS)
     probs = model.predict_proba([text[s:e] for s, e in wins])
@@ -215,7 +216,7 @@ def evaluate(model, on: str) -> dict:
         return single_metrics(model.predict_proba([e.text for e in test]), test)
     if on == "lemotif-entries":
         entries = pseudo_entries(load_lemotif_topics("test"))
-        preds = [decide_entry(entry_scores(model, text)[1], model.thresholds) for text, _ in entries]
+        preds = [decide_entry(entry_scores(model, text, journal=False)[1], model.thresholds) for text, _ in entries]
         return set_metrics(preds, [g for _, g in entries])
     raise ValueError(f"unknown test set {on!r}")
 
@@ -224,7 +225,7 @@ def tune_on_dev(model) -> tuple[list[float], float]:
     """Entry thresholds tuned on dev pseudo-entries, and the dev macro-F1 they reach there.
     That F1 is in-sample for the thresholds; it is only used to choose between topic models."""
     entries = pseudo_entries(load_lemotif_topics("dev"))
-    scores = [entry_scores(model, text)[1] for text, _ in entries]
+    scores = [entry_scores(model, text, journal=False)[1] for text, _ in entries]
     gold = [g for _, g in entries]
     thresholds = tune_entry_thresholds(scores, gold)
     return thresholds, set_metrics([decide_entry(s, thresholds) for s in scores], gold)["macro_f1"]

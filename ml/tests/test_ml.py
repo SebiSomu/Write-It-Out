@@ -456,3 +456,30 @@ def test_needs_in_analyze(tmp_path, monkeypatch):
     assert set(labs) == set(needs.LABELS) and res["needs"]["default_threshold"] == 0.9
     for v in labs.values():
         assert 0 <= v["score"] <= 1 and text[v["start"]:v["end"]] in ("I had to stay late again.", "My boss decides everything.")
+
+
+def test_split_before_I_after_ordinary_words():
+    t = "My boss decides everything for me. I called my sister. It is ok. I guess.\nDr. I went. See e.g. I think so."
+    got = [s.text for s in sentences(t)]
+    assert got == ["My boss decides everything for me.", "I called my sister.", "It is ok.", "I guess.",
+                   "Dr. I went.", "See e.g. I think so."]
+    for s in sentences(t):
+        assert t[s.start:s.end] == s.text
+    assert [s.text for s in sentences("Told me. I cried.", journal=False)] == ["Told me. I cried."]
+
+
+def test_needs_three_way_counts_neutral(tmp_path):
+    from writeitout_ml import needs
+    model, tok = _tiny_nli(tmp_path, {0: "contradiction", 1: "entailment", 2: "neutral"})
+    nli = needs.NliNeeds(model, tok, {"entailment": "three_way"})
+    pairs = [("i had to stay late", h) for h in needs.ITEMS["autonomy_frustrated"]]
+    both = nli.entailment_both(pairs)
+    with torch.no_grad():
+        enc = tok([p for p, _ in pairs], [h for _, h in pairs], truncation="only_first", max_length=128,
+                  padding=True, return_tensors="pt")
+        full = torch.softmax(model(**enc).logits, dim=-1)[:, 1].tolist()
+    assert both["three_way"] == pytest.approx(full, abs=1e-5)
+    assert nli.entailment(pairs) == pytest.approx(full, abs=1e-5)  # mode from meta
+    assert all(t <= w + 1e-6 for t, w in zip(both["three_way"], both["two_way"]))  # neutral only takes away
+    with pytest.raises(ValueError):
+        needs.NliNeeds(model, tok, {"entailment": "bogus"})

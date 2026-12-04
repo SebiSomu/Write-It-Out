@@ -185,7 +185,9 @@ python -m writeitout_ml.needs download        # about 0.7 GB, once -> checkpoint
 python -m writeitout_ml.needs try "I had to stay late again. My boss decides everything."
 ```
 
-`try` prints the scores per sentence and the time taken. Cost is 24 NLI passes per sentence, so a
+`try` prints the scores per sentence under both entailment scorings (`two_way`, which drops
+neutral as Hugging Face's pipeline does, and `three_way`, which keeps it) and the time taken. The
+app uses the one named in `checkpoints/needs-nli/model.json` (`entailment`, default `two_way`). Cost is 24 NLI passes per sentence, so a
 long entry takes noticeably longer to analyse the first time (then it is cached).
 
 **Not evaluated.** There is no public labelled journal data for these needs. The one annotated
