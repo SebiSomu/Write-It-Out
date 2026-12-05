@@ -85,7 +85,7 @@ export interface AnalyzedSentence {
     end: number;
     valence?: number;
     arousal?: number;
-    emotions?: { label: string; p: number }[];
+    emotions?: { label: string; p: number; above?: boolean }[];
 }
 
 interface ModelAbout {
@@ -168,6 +168,15 @@ export interface NeedView {
     min_each: number;
 }
 
+/** F5: feeling words suggested from the entry's wording (backend/app/emotions.py). */
+export interface FeelingHints {
+    model: string;
+    hints: { emotion: string; words: string[]; sentences: { start: number; end: number; p: number }[] }[];
+    usable: { emotion: string; precision: number; support: number }[];
+    rule: { min_precision: number; min_support: number };
+    missing_dev_scores: boolean;
+}
+
 export type Analysis =
     | {
             available: true;
@@ -184,6 +193,7 @@ export type Analysis =
             pattern_dismissed: { pattern: string; start: number; end: number }[];
             needs?: EntryNeeds | null;
             need_view?: NeedView | null;
+            feeling_hints?: FeelingHints | null;
         }
     | { available: false; reason: string; safety?: boolean };
 

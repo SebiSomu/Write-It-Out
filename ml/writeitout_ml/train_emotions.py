@@ -70,7 +70,7 @@ def train(model: EmotionClassifier, tokenizer, train_set: list[LabeledText], dev
         probs = predict_proba(model, tokenizer, [e.text for e in dev_set], device=device)
         thresholds = tune_thresholds(probs, dev_set)
         dev = metrics([decide(p, EMOTIONS, thresholds) for p in probs], dev_set)
-        dev.pop("per_label")
+        dev_per_label = dev.pop("per_label")
         history.append({"epoch": epoch + 1, "step": step, "train_loss_last": round(loss.item(), 4), "dev": dev})
         print(f"epoch {epoch + 1}: dev macro-F1 {dev['macro_f1']}  micro-F1 {dev['micro_f1']}  "
               f"(best so far {max(best, dev['macro_f1'])})", flush=True)
@@ -79,7 +79,7 @@ def train(model: EmotionClassifier, tokenizer, train_set: list[LabeledText], dev
             model.thresholds = thresholds
             model.save(out_dir, tokenizer, extra={"trained_on": "GoEmotions train", "selected_on": "GoEmotions dev",
                                                   "thresholds_tuned_on": "GoEmotions dev", "epoch": epoch + 1,
-                                                  "dev": dev, "seed": seed, "lr": lr, "batch_size": batch_size,
+                                                  "dev": dev, "dev_per_label": dev_per_label, "seed": seed, "lr": lr, "batch_size": batch_size,
                                                   "torch": torch.__version__})
         if max_steps and step >= max_steps:
             break

@@ -56,6 +56,56 @@ distilroberta-base, 4 epochs on CPU (about 2.5 h), best dev epoch 3 (dev mean r 
 - Eval-set MAE is high because of the label-spread issue below; r is the fairer number there.
   The eval-set r is not comparable with EmoBank's (consistent LLM labels, diary-like text).
 
+## Results: emotions model `emotions-2026-12-04`
+
+distilroberta-base, 3 epochs on CPU (6.5 h), best dev epoch 3 (dev macro-F1 0.531). Per-label
+thresholds tuned on GoEmotions dev.
+
+| Test set | n | Macro-F1 | Micro-F1 | Exact match |
+|---|---|---|---|---|
+| GoEmotions test | 5,427 | 0.503 | 0.598 | 0.400 |
+| Eval set (labels by Claude, an LLM) | 388 | 0.398 | 0.495 | 0.265 |
+| baseline: always `neutral`, GoEmotions test | 5,427 | 0.018 | 0.304 | 0.296 |
+
+For reference, the GoEmotions paper reports macro-F1 0.46 for its BERT model (Demszky et al. 2020,
+ACL). The numbers are not strictly comparable (different encoder, our own thresholds), only in range.
+
+Per label the model is uneven. On GoEmotions test: gratitude 0.91 F1, amusement 0.82, love 0.82,
+remorse 0.70, admiration 0.70, fear 0.64, joy 0.62; weak are grief 0.00 (6 test examples), relief
+0.23, realization 0.24, disappointment 0.31, annoyance 0.37, caring 0.38, excitement 0.39,
+nervousness 0.39. On the eval set (small counts per label, LLM labels): joy 0.71, fear 0.62,
+nervousness 0.64 (precision 0.90), sadness 0.54 (precision 0.80); disapproval 0/20.
+
+**How the app uses it (F5).** Per the plan, emotions never appear as a verdict; they suggest
+feeling words on the "How did that feel?" page (`backend/app/emotions.py`). An emotion may suggest
+words only when its **dev** precision is ≥ 0.5 over ≥ 20 dev examples (a choice, not fitted; read
+from `dev_per_label` in model.json). That admits 13 emotions; their **test** precision, as a check:
+
+| Emotion | dev precision | test precision |
+|---|---|---|
+| gratitude | 0.949 | 0.932 |
+| embarrassment | 0.783 | 0.824 |
+| amusement | 0.752 | 0.773 |
+| admiration | 0.745 | 0.694 |
+| remorse | 0.730 | 0.603 |
+| love | 0.728 | 0.759 |
+| fear | 0.692 | 0.583 |
+| desire | 0.651 | 0.564 |
+| optimism | 0.645 | 0.583 |
+| sadness | 0.637 | 0.686 |
+| joy | 0.546 | 0.586 |
+| nervousness | 0.533 | 0.444 |
+| surprise | 0.514 | 0.535 |
+
+Dev precision is optimistic (thresholds were tuned on dev); nervousness falls below 0.5 on test.
+Left out: anger (0.455 dev), caring, confusion, curiosity, disgust, disapproval, approval,
+annoyance, disappointment, excitement, realization, relief, grief, pride (15 dev examples), neutral.
+Only labels that cleared their own threshold count (the model's fallback label doesn't), at most 3
+emotions per entry, ranked by how many sentences show them. Which words each emotion suggests is
+our own mapping onto the F2 word list (`EMOTION_WORDS`). Checkpoints trained before 2026-12-05 need
+`python -m writeitout_ml.emotions_eval --model <dir> --save-dev` once to store the dev scores;
+`emotions-2026-12-04` already has them.
+
 ## Negation check
 
 `negation.py`, pairs in `backend/datasets/eval_set/negation_pairs.csv`: 88 pairs of a sentence and
@@ -76,7 +126,7 @@ Results (2026-12-04):
 |---|---|---|
 | mood `mood-2026-12-03` (valence) | 64/64 | +1.08 on 1–5 |
 | needs `needs-nli` (two_way), target label | 24/24 | +0.81 |
-| emotions | not trained yet | |
+| emotions `emotions-2026-12-04`, named label | 30/30 | +0.49 (drop in that label's probability); chosen for 29 affirmed sentences, no longer chosen for 20 of them when negated |
 
 - **Mood: right direction, but negated unpleasant sentences stop short of neutral.** By the app's
   own wording rule (within 0.2 of 3.0 is "about neutral"), the 31 negated unpleasant sentences read:

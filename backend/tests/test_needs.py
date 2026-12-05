@@ -61,7 +61,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(vault, "LEGACY_DB", tmp_path / "journal.sqlite3")
     monkeypatch.setattr(vault, "LEGACY_KDF", tmp_path / "kdf.json")
     mod = types.SimpleNamespace(KINDS=("mood", "needs"), ModelNotTrained=type("M", (RuntimeError,), {}))
-    mod.model_dir = lambda k: tmp_path / {"mood": "mood-1", "needs": "needs-nli"}[k]
+    mod.model_dir = lambda k: tmp_path / {"mood": "mood-1", "needs": "needs-nli"}[k] if k in ("mood", "needs") else None
     mod.analyze = lambda text: {
         "models": {"mood": "mood-1", "needs": "needs-nli"},
         "sentences": [{"start": 0, "end": len(text), "valence": 3.0}], "entry": {"valence": 3.0, "arousal": 3.0},

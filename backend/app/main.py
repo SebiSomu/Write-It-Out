@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, feelings, loops, markers, needs, people, personal, safety, vault, vocabulary, weekly
+from . import analysis, db, emotions, feelings, loops, markers, needs, people, personal, safety, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -408,6 +408,8 @@ def entry_analysis(entry_id: int):
                 "SELECT pattern, start_char, end_char FROM pattern_dismissals WHERE entry_id = ?", (entry_id,))]
             return {"available": True, **result, "topic_overrides": fixes, "pattern_dismissed": dismissed,
                     "need_view": need_view(con, entry_id, result),
+                    "feeling_hints": emotions.hints(result, emotions.model_meta()
+                                                     if (result.get("models") or {}).get("emotions") else None),
                     "about": analysis.about(),
                     "personal": personal_reading(con, entry_id, result), "safety_overridden": state["flagged"]}
         except analysis.Unavailable as e:

@@ -115,7 +115,11 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
         model, tok, _ = _load(str(dirs["emotions"]))
         for row, probs in zip(rows, predict_proba(model, tok, texts)):
             chosen = decide(probs, model.labels, model.thresholds)
-            row["emotions"] = [{"label": l, "p": round(probs[model.labels.index(l)], 3)} for l in chosen]
+            # decide() falls back to the single most likely label when none clears its threshold;
+            # "above" says which labels really did (the app only uses those, see backend/app/emotions.py).
+            row["emotions"] = [{"label": l, "p": round(probs[model.labels.index(l)], 3),
+                                "above": probs[model.labels.index(l)] >= model.thresholds[model.labels.index(l)]}
+                               for l in chosen]
     if dirs["topics"]:
         from .data import TOPICS
         from .topics import entry_scores

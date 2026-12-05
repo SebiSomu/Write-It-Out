@@ -2,10 +2,16 @@
 
     python -m writeitout_ml.emotions_eval --model neutral --on goemotions-test
     python -m writeitout_ml.emotions_eval --model checkpoints/emotions-2026-12-03 --on eval-set
+    python -m writeitout_ml.emotions_eval --model checkpoints/emotions-2026-12-04 --save-dev
+
+--save-dev scores the dev split and stores the per-label scores in the checkpoint's model.json
+("dev_per_label"). The app decides from them which emotions may suggest feeling words
+(backend/app/emotions.py). New trainings store them by themselves.
 """
 import argparse
 import json
 from datetime import datetime, timezone
+from pathlib import Path
 
 from .data import EMOTIONS, LabeledText, load_eval_set_emotions, load_goemotions
 
@@ -84,7 +90,19 @@ def main() -> None:
     ap.add_argument("--model", required=True, help="'neutral' or a checkpoint directory")
     ap.add_argument("--on", choices=sorted(TEST_SETS), default="goemotions-test")
     ap.add_argument("--per-label", action="store_true", help="include per-label scores")
+    ap.add_argument("--save-dev", action="store_true",
+                    help="score the dev split and save its per-label scores into the model's model.json")
     args = ap.parse_args()
+    if args.save_dev:
+        if args.model == "neutral":
+            raise SystemExit("--save-dev needs a checkpoint directory")
+        result = run(args.model, "goemotions-dev")
+        path = Path(args.model) / "model.json"
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        meta["dev_per_label"] = result["per_label"]
+        path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"saved dev per-label scores (n={result['n']}, macro-F1 {result['macro_f1']}) to {path}")
+        return
     result = run(args.model, args.on)
     if not args.per_label:
         result.pop("per_label")

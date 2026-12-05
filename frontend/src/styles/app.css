@@ -449,3 +449,11 @@ main {
 .needs-more summary, .needs-more + .loop-how summary { cursor: pointer; }
 .needs-others { list-style: none; padding: 0; margin: 0.5rem 0 0; }
 .needs-others li { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.25rem 0; }
+
+/* F5 feeling-word suggestions (Feel page) */
+.feeling-hints { max-width: 40rem; }
+.feeling-hints-wait { font-size: var(--t-small); margin: 0 0 1.75rem; }
+.feeling-hints-why { list-style: none; padding: 0; margin: 0.6rem 0 0.5rem; font-size: var(--t-small); color: var(--muted); }
+.feeling-hints-why li { padding: 0.15rem 0; }
+.feeling-hints-words { color: var(--ink); margin-right: 0.5rem; }
+.feeling-hints-why q { font-family: var(--serif); font-style: italic; }
