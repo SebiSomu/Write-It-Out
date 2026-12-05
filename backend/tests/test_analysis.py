@@ -160,9 +160,10 @@ def test_a_removed_model_clears_its_part(con, tmp_path, monkeypatch):
     mod, _ = fake_inference(tmp_path, names)
     use(monkeypatch, mod)
     analysis.get(con, 1, "Hi. Bye.")
+    assert mod.calls_parts == [("mood",), ("needs",)]  # fast parts and needs are run separately
     del names["needs"]
     r = analysis.get(con, 1, "Hi. Bye.")
-    assert r["needs"] is None and r["models"]["needs"] is None and len(mod.calls_parts) == 1
+    assert r["needs"] is None and r["models"]["needs"] is None and len(mod.calls_parts) == 2
 
 
 def test_rows_cached_before_parts_still_count(con, tmp_path, monkeypatch):
@@ -181,3 +182,40 @@ def test_parse_parts():
     assert analysis.parse_parts("mood, emotions,mood") == ("mood", "emotions")
     with pytest.raises(ValueError):
         analysis.parse_parts("mood,vibes")
+
+
+
+def test_fast_parts_are_not_held_up_by_needs(tmp_path, monkeypatch):
+    """While needs is computing for one entry, the fast parts of another entry still run."""
+    import threading
+    path = tmp_path / "j.sqlite3"
+    setup = sqlite3.connect(path)
+    setup.executescript(db.SCHEMA)
+    setup.execute("INSERT INTO entries (id, body, created_at, updated_at) VALUES (1, 'Hi. Bye.', 'x', 'x')")
+    setup.execute("INSERT INTO entries (id, body, created_at, updated_at) VALUES (2, 'Yo. Ok.', 'x', 'x')")
+    setup.commit()
+    setup.close()
+
+    def connect():
+        c = sqlite3.connect(path, check_same_thread=False)
+        c.row_factory = sqlite3.Row
+        return c
+    mod, _ = fake_inference(tmp_path, {"mood": "mood-1", "needs": "needs-1"})
+    started, release = threading.Event(), threading.Event()
+    plain = mod.analyze
+
+    def slow_needs(text, only=None):
+        if only and "needs" in only:
+            started.set()
+            assert release.wait(5)
+        return plain(text, only)
+    mod.analyze = slow_needs
+    use(monkeypatch, mod)
+    t = threading.Thread(target=lambda: analysis.get(connect(), 2, "Yo. Ok.", ("needs",)))
+    t.start()
+    assert started.wait(5)  # needs is now running, holding the needs lock
+    r = analysis.get(connect(), 1, "Hi. Bye.", ("mood",))
+    assert r["entry"] == {"valence": 3.1} and r["pending"] == ["needs"]
+    release.set()
+    t.join(5)
+    assert analysis.cached(connect(), 2, "Yo. Ok.", analysis.current_models(), ("needs",))["needs"]

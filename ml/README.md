@@ -293,6 +293,20 @@ python -m writeitout_ml.needs download        # about 0.7 GB, once -> checkpoint
 python -m writeitout_ml.needs try "I had to stay late again. My boss decides everything."
 ```
 
+**Speed.** The downloaded weights are float16, and the model runs in whatever precision it is
+stored in. Float16 arithmetic is fast on some CPUs and very slow on many laptop CPUs. Run once per
+computer:
+
+```
+python -m writeitout_ml.needs bench     # a few minutes; saves the fastest setting in model.json
+```
+
+It times float16 and float32, with and without sorting the sentence/statement pairs by length, on
+six sample sentences, and keeps the fastest setting whose scores stay within 0.01 of the float16
+run. On the cloud machine used for development float16 was fastest (0.41 s per sentence against
+0.88 for float32; largest score change 0.0015, no change at the 0.9 threshold on 60 eval-set
+sentences). Restart the backend afterwards.
+
 `try` prints the scores per sentence under both entailment scorings (`two_way`, which drops
 neutral as Hugging Face's pipeline does, and `three_way`, which keeps it) and the time taken. The
 app uses the one named in `checkpoints/needs-nli/model.json` (`entailment`, default `two_way`).

@@ -13,9 +13,13 @@ import json
 import threading
 from datetime import datetime, timezone
 
-# Only one analysis at a time: model loading isn't worth doing twice, parallel CPU inference just
-# makes every request slower, and the cached row is read, extended and written as one step.
-_lock = threading.RLock()
+# Needs (24 NLI passes per sentence) runs under its own lock, so it never holds up the fast parts
+# that other pages are waiting for. Within each group one computation at a time: loading a model
+# twice isn't worth it. Reading, merging and writing the cached row is a separate short step.
+_fast_lock = threading.Lock()
+_needs_lock = threading.Lock()
+_write_lock = threading.RLock()
+SLOW = ("needs",)
 
 class Unavailable(Exception):
     pass
@@ -73,11 +77,10 @@ def parse_parts(text: str | None) -> tuple[str, ...]:
 
 def run(text: str, only: tuple[str, ...] | None = None) -> dict:
     inference = _ml()
-    with _lock:
-        try:
-            return inference.analyze(text) if only is None else inference.analyze(text, only=tuple(only))
-        except inference.ModelNotTrained as e:
-            raise Unavailable(str(e)) from e
+    try:
+        return inference.analyze(text) if only is None else inference.analyze(text, only=tuple(only))
+    except inference.ModelNotTrained as e:
+        raise Unavailable(str(e)) from e
 
 
 def _stored(con, entry_id: int, body: str, models: dict) -> tuple[dict | None, dict]:
@@ -149,32 +152,47 @@ def cached(con, entry_id: int, body: str, models: dict, parts: tuple[str, ...] =
     return _view(result, fresh, models)
 
 
+def _missing(con, entry_id: int, body: str, models: dict, parts: tuple[str, ...]):
+    result, made_with = _stored(con, entry_id, body, models)
+    fresh = _fresh(made_with, models) if result is not None else {k for k in KINDS if models.get(k) is None}
+    return result, made_with, fresh, tuple(k for k in KINDS if k in parts and k not in fresh)
+
+
 def get(con, entry_id: int, body: str, parts: tuple[str, ...] = KINDS) -> dict:
     """The requested parts, from the cache where fresh, computing only the rest. Raises Unavailable.
     Parts not requested come back too if they are already cached, else they are listed in
-    `pending`."""
-    with _lock:
-        models = current_models()
-        result, made_with = _stored(con, entry_id, body, models)
-        fresh = _fresh(made_with, models) if result is not None else {k for k in KINDS if models.get(k) is None}
-        todo = tuple(k for k in KINDS if k in parts and k not in fresh)
-        if not todo:
-            if result is None:  # every requested part has no model, and nothing is stored
-                result = {"sentences": [], **{key: None for k in KINDS for key in ENTRY_KEYS[k]}}
-            return _view(result, fresh, models)
-        new = run(body, only=todo)
-        result = _merge(result, new, todo)
-        made_with = {"segmenter": models.get("segmenter"),
-                     **{k: made_with[k] for k in KINDS if k in fresh and k in made_with and models.get(k) is not None},
-                     **{k: models[k] for k in todo}}
-        con.execute(
-            "INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (?, ?, ?, ?, ?) "
-            "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash, models = excluded.models, "
-            "result = excluded.result, created_at = excluded.created_at",
-            (entry_id, text_hash(body), json.dumps(made_with), json.dumps(result),
-             datetime.now(timezone.utc).isoformat(timespec="seconds")))
-        con.commit()  # before the lock is released, so the next request sees this row
-        return _view(result, fresh | set(todo), models)
+    `pending`. The fast parts and needs are computed under separate locks (see above)."""
+    models = current_models()
+    with _write_lock:
+        result, made_with, fresh, todo = _missing(con, entry_id, body, models, parts)
+    groups = [(g, lock) for g, lock in ((tuple(k for k in todo if k not in SLOW), _fast_lock),
+                                        (tuple(k for k in todo if k in SLOW), _needs_lock)) if g]
+    for group, lock in groups:
+        with lock:
+            with _write_lock:  # another request may have computed these while we waited
+                _, _, _, group = _missing(con, entry_id, body, models, group)
+            if not group:
+                continue
+            new = run(body, only=group)
+            with _write_lock:
+                result, made_with, fresh, _ = _missing(con, entry_id, body, models, ())
+                result = _merge(result, new, group)
+                made_with = {"segmenter": models.get("segmenter"),
+                             **{k: made_with[k] for k in KINDS
+                                if k in fresh and k in made_with and models.get(k) is not None},
+                             **{k: models[k] for k in group}}
+                con.execute(
+                    "INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (?, ?, ?, ?, ?) "
+                    "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash, models = excluded.models, "
+                    "result = excluded.result, created_at = excluded.created_at",
+                    (entry_id, text_hash(body), json.dumps(made_with), json.dumps(result),
+                     datetime.now(timezone.utc).isoformat(timespec="seconds")))
+                con.commit()  # so other requests see it as soon as the lock is released
+    with _write_lock:
+        result, made_with, fresh, _ = _missing(con, entry_id, body, models, ())
+    if result is None:  # every requested part has no model, and nothing is stored
+        result = {"sentences": [], **{key: None for k in KINDS for key in ENTRY_KEYS[k]}}
+    return _view(result, fresh, models)
 
 
 def about() -> dict:

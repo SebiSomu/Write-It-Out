@@ -27,6 +27,14 @@ anywhere public. So the app shows a need only above a threshold, and the writer'
 
     python -m writeitout_ml.needs download          # ~0.7 GB, once; saves checkpoints/needs-nli/
     python -m writeitout_ml.needs try "I had to stay late again. My boss decides everything."
+    python -m writeitout_ml.needs bench             # once per computer: picks the fastest settings
+
+Speed. The downloaded weights are float16. Some CPUs compute float16 fast, many laptop CPUs don't
+(it was about 2x faster than float32 on one cloud CPU, and can be much slower on others). `bench`
+times float16 and float32, each with and without sorting the pairs by length (less padding), on
+six sample sentences, checks the scores stay within 0.01 of the float16 run, and saves the fastest
+setting in model.json ("compute_dtype", "sort_by_length"). The model is the same either way; only
+the arithmetic precision and batching change, so scores move by about 0.002 at most.
 """
 from __future__ import annotations
 
@@ -92,6 +100,54 @@ ITEMS = {
 # answers give a better threshold for that label.
 DEFAULT_THRESHOLD = 0.9
 
+DTYPES = {"float16": torch.float16, "float32": torch.float32}
+
+# For `bench` only: six everyday journal-style sentences written for timing, not data.
+BENCH_SENTENCES = (
+    "I had to stay late at work again because my boss decided everything at the last minute.",
+    "Today I finally finished the project and it felt good to see it working.",
+    "My sister called and we talked for an hour, which made me feel a lot less alone.",
+    "I keep making the same mistakes and I'm starting to doubt I'm good at this.",
+    "Nobody answered my messages in the group chat.",
+    "I chose to spend the evening reading instead of going out.",
+)
+
+
+def bench(path: Path) -> dict:
+    """Time every setting on BENCH_SENTENCES and save the fastest one that keeps the scores within
+    0.01 of the float16, unsorted run into model.json. Returns the timings."""
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+    path = Path(path)
+    meta_path = path / "model.json"
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    tok = AutoTokenizer.from_pretrained(path)
+    texts = list(BENCH_SENTENCES)
+    results, ref = [], None
+    for dtype in ("float16", "float32"):
+        model = AutoModelForSequenceClassification.from_pretrained(path, dtype=DTYPES[dtype])
+        for sort in (False, True):
+            nli = NliNeeds(model, tok, {**meta, "sort_by_length": sort})
+            nli.sentence_scores(texts[:1])  # warm-up, not timed
+            t0 = time.perf_counter()
+            scores = nli.sentence_scores(texts)
+            took = time.perf_counter() - t0
+            if ref is None:
+                ref = scores
+            diff = max(abs(a[l] - b[l]) for a, b in zip(ref, scores) for l in LABELS)
+            results.append({"compute_dtype": dtype, "sort_by_length": sort,
+                            "seconds_per_sentence": round(took / len(texts), 2), "max_score_diff": round(diff, 4)})
+            print(f"{dtype:8s} sorted={str(sort):5s}  {took / len(texts):6.2f} s/sentence  "
+                  f"max score diff {diff:.4f}", flush=True)
+        del model
+    ok = [r for r in results if r["max_score_diff"] <= 0.01]
+    best = min(ok, key=lambda r: r["seconds_per_sentence"])
+    meta.update({"compute_dtype": best["compute_dtype"], "sort_by_length": best["sort_by_length"],
+                 "bench": {"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "results": results}})
+    meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+    print(f"saved: {best['compute_dtype']}, sorted={best['sort_by_length']} "
+          f"({best['seconds_per_sentence']} s/sentence) in {meta_path}")
+    return {"best": best, "results": results}
+
 
 def label_index(id2label: dict, name: str) -> int | None:
     for i, lab in id2label.items():
@@ -111,6 +167,7 @@ class NliNeeds:
         self.items = meta.get("items") or ITEMS
         self.threshold = float(meta.get("default_threshold", DEFAULT_THRESHOLD))
         self.mode = meta.get("entailment", "two_way")
+        self.sort = bool(meta.get("sort_by_length", False))
         if self.mode not in ("two_way", "three_way"):
             raise ValueError(f"unknown entailment mode {self.mode!r}")
 
@@ -118,7 +175,9 @@ class NliNeeds:
     def load(cls, path: Path) -> "NliNeeds":
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
         meta = json.loads((Path(path) / "model.json").read_text(encoding="utf-8"))
-        return cls(AutoModelForSequenceClassification.from_pretrained(path), AutoTokenizer.from_pretrained(path), meta)
+        dtype = DTYPES.get(meta.get("compute_dtype", ""))
+        model = AutoModelForSequenceClassification.from_pretrained(path, **({"dtype": dtype} if dtype else {}))
+        return cls(model, AutoTokenizer.from_pretrained(path), meta)
 
     @torch.no_grad()
     def entailment(self, pairs: list[tuple[str, str]], mode: str | None = None) -> list[float]:
@@ -126,12 +185,24 @@ class NliNeeds:
 
     @torch.no_grad()
     def entailment_both(self, pairs: list[tuple[str, str]]) -> dict[str, list[float]]:
+        if self.sort and len(pairs) > BATCH:
+            # Similar lengths in a batch means less padding; results are put back in input order.
+            order = sorted(range(len(pairs)), key=lambda i: len(pairs[i][0]) + len(pairs[i][1]))
+            got = self._entailment_both([pairs[i] for i in order])
+            back = {k: [0.0] * len(pairs) for k in got}
+            for k, vals in got.items():
+                for i, v in zip(order, vals):
+                    back[k][i] = v
+            return back
+        return self._entailment_both(pairs)
+
+    def _entailment_both(self, pairs: list[tuple[str, str]]) -> dict[str, list[float]]:
         out: dict[str, list[float]] = {"two_way": [], "three_way": []}
         for i in range(0, len(pairs), BATCH):
             chunk = pairs[i:i + BATCH]
             enc = self.tokenizer([p for p, _ in chunk], [h for _, h in chunk], truncation="only_first",
                                  max_length=MAX_LENGTH, padding=True, return_tensors="pt")
-            logits = self.model(**enc).logits
+            logits = self.model(**enc).logits.float()
             three = torch.softmax(logits, dim=-1)[:, self.entail]
             two = torch.softmax(logits[:, [self.contra, self.entail]], dim=-1)[:, 1] if self.contra is not None else three
             out["two_way"].extend(two.tolist())
@@ -194,7 +265,12 @@ def main() -> None:
     t = sub.add_parser("try", help="score a text and print the per-sentence scores and the time taken")
     t.add_argument("text")
     t.add_argument("--model", type=Path, default=CHECKPOINTS_DIR / OUT_NAME)
+    b = sub.add_parser("bench", help="time float16/float32 and sorting on this computer; save the fastest")
+    b.add_argument("--model", type=Path, default=CHECKPOINTS_DIR / OUT_NAME)
     args = ap.parse_args()
+    if args.cmd == "bench":
+        bench(args.model)
+        return
     if args.cmd == "download":
         print(f"saved to {download(args.model, args.out)}")
         return

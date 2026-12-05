@@ -533,3 +533,29 @@ def test_negation_emotions_dropped():
     probs = {"angry": [0.9, 0.0], "not angry": [0.3, 0.0]}
     s = score_emotions(pairs, lambda ts: [probs[t] for t in ts], labels, th)
     assert (s["right_way"], s["chosen_when_affirmed"], s["dropped"]) == (1, 1, 1)
+
+
+def test_needs_sorting_keeps_input_order(tmp_path):
+    from writeitout_ml import needs
+    model, tok = _tiny_nli(tmp_path, {0: "entailment", 1: "neutral", 2: "contradiction"})
+    texts = ["i had to stay late again.", "free.", "my boss decides everything i feel forced.", "late."]
+    plain = needs.NliNeeds(model, tok, {}).sentence_scores(texts)
+    srt = needs.NliNeeds(model, tok, {"sort_by_length": True}).sentence_scores(texts)
+    for a, b in zip(plain, srt):
+        assert a == pytest.approx(b, abs=1e-4)
+
+
+def test_needs_load_uses_the_saved_dtype(tmp_path):
+    import json
+    from writeitout_ml import needs
+    model, tok = _tiny_nli(tmp_path / "m" if (tmp_path / "m").mkdir() is None else tmp_path,
+                           {0: "entailment", 1: "neutral", 2: "contradiction"})
+    out = tmp_path / "nli"
+    model.half().save_pretrained(out)
+    tok.save_pretrained(out)
+    (out / "model.json").write_text(json.dumps({"compute_dtype": "float32"}), encoding="utf-8")
+    nli = needs.NliNeeds.load(out)
+    assert next(nli.model.parameters()).dtype == torch.float32
+    (out / "model.json").write_text(json.dumps({}), encoding="utf-8")
+    assert next(needs.NliNeeds.load(out).model.parameters()).dtype == torch.float16
+    assert len(nli.sentence_scores(["i had to stay late."])) == 1
