@@ -114,7 +114,7 @@ export default function Week() {
             for (const [k, id] of d.missing.entries()) {
                 if (!alive) return;
                 try {
-                    const a = await api.analysis(id);
+                    const a = await api.analysis(id, ['mood', 'topics']);
                     if (!a.available) { setStopped(a.reason); break; }
                 } catch (e) {
                     setStopped((e as Error).message);

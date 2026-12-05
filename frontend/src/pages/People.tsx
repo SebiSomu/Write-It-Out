@@ -81,7 +81,7 @@ export default function People() {
             for (const [k, id] of ids.entries()) {
                 if (!alive) return;
                 try {
-                    const a = await api.analysis(id);
+                    const a = await api.analysis(id, ['mood', 'topics']);
                     if (!a.available) {
                         setStopped(a.reason);
                         break;

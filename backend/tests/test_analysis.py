@@ -23,14 +23,26 @@ def con():
 
 def fake_inference(tmp_path: Path, names: dict):
     calls = []
-    mod = types.SimpleNamespace(KINDS=("mood", "emotions"))
+    calls_parts = []
+    mod = types.SimpleNamespace(KINDS=("mood", "emotions", "topics", "patterns", "needs"))
+    mod.calls_parts = calls_parts
     mod.ModelNotTrained = type("ModelNotTrained", (RuntimeError,), {})
     mod.model_dir = lambda k: (tmp_path / names[k]) if names.get(k) else None
 
-    def analyze(text):
+    def analyze(text, only=None):
         calls.append(text)
-        return {"models": dict(names), "sentences": [{"start": 0, "end": len(text), "valence": 3.1}],
-                "entry": {"valence": 3.1}, "shift": None}
+        out = {"models": dict(names), "sentences": [{"start": 0, "end": len(text)}],
+               "entry": None, "shift": None, "topics": None, "patterns": None, "needs": None}
+        run = [k for k in ("mood", "emotions", "topics", "patterns", "needs") if names.get(k) and (only is None or k in only)]
+        calls_parts.append(tuple(run))
+        if "mood" in run:
+            out["sentences"][0]["valence"] = 3.1
+            out["entry"] = {"valence": 3.1}
+        if "emotions" in run:
+            out["sentences"][0]["emotions"] = [{"label": "joy", "p": 0.9, "above": True}]
+        if "needs" in run:
+            out["needs"] = {"labels": {}, "default_threshold": 0.9}
+        return out
     mod.analyze = analyze
     return mod, calls
 
@@ -103,3 +115,69 @@ def test_topic_corrections_win():
     assert final_topics(found, {}) == {"work", "health"}
     assert final_topics(found, {"health": False, "food": True}) == {"work", "food"}
     assert final_topics([], {"sleep": False}) == set()
+
+
+
+def test_parts_are_computed_only_when_asked(con, tmp_path, monkeypatch):
+    mod, calls = fake_inference(tmp_path, {"mood": "mood-1", "emotions": "emo-1", "needs": "needs-1"})
+    use(monkeypatch, mod)
+    a = analysis.get(con, 1, "Hi. Bye.", ("emotions",))
+    assert mod.calls_parts == [("emotions",)]
+    assert a["sentences"][0]["emotions"][0]["label"] == "joy" and "valence" not in a["sentences"][0]
+    assert a["pending"] == ["mood", "needs"] and a["models"]["mood"] is None
+    b = analysis.get(con, 1, "Hi. Bye.", analysis.FAST)
+    assert mod.calls_parts[-1] == ("mood",) and b["pending"] == ["needs"]
+    assert b["entry"] == {"valence": 3.1} and b["sentences"][0]["emotions"]  # earlier part kept
+    c = analysis.get(con, 1, "Hi. Bye.")
+    assert mod.calls_parts[-1] == ("needs",) and c["pending"] == [] and c["needs"]
+    analysis.get(con, 1, "Hi. Bye.")
+    assert len(calls) == 3  # all cached now
+
+
+def test_cached_checks_only_the_requested_parts(con, tmp_path, monkeypatch):
+    mod, _ = fake_inference(tmp_path, {"mood": "mood-1", "needs": "needs-1"})
+    use(monkeypatch, mod)
+    analysis.get(con, 1, "Hi. Bye.", ("mood",))
+    models = analysis.current_models()
+    assert analysis.cached(con, 1, "Hi. Bye.", models, ("mood",))["entry"] == {"valence": 3.1}
+    assert analysis.cached(con, 1, "Hi. Bye.", models) is None
+    assert analysis.cached(con, 1, "Hi. Bye. Changed.", models, ("mood",)) is None
+
+
+def test_a_new_model_recomputes_only_its_part(con, tmp_path, monkeypatch):
+    names = {"mood": "mood-1", "needs": "needs-1"}
+    mod, _ = fake_inference(tmp_path, names)
+    use(monkeypatch, mod)
+    analysis.get(con, 1, "Hi. Bye.")
+    names["mood"] = "mood-2"
+    r = analysis.get(con, 1, "Hi. Bye.")
+    assert mod.calls_parts[-1] == ("mood",) and r["models"] == {
+        "mood": "mood-2", "emotions": None, "topics": None, "patterns": None, "needs": "needs-1"}
+
+
+def test_a_removed_model_clears_its_part(con, tmp_path, monkeypatch):
+    names = {"mood": "mood-1", "needs": "needs-1"}
+    mod, _ = fake_inference(tmp_path, names)
+    use(monkeypatch, mod)
+    analysis.get(con, 1, "Hi. Bye.")
+    del names["needs"]
+    r = analysis.get(con, 1, "Hi. Bye.")
+    assert r["needs"] is None and r["models"]["needs"] is None and len(mod.calls_parts) == 1
+
+
+def test_rows_cached_before_parts_still_count(con, tmp_path, monkeypatch):
+    mod, calls = fake_inference(tmp_path, {"mood": "mood-1"})
+    use(monkeypatch, mod)
+    old = {"models": {"mood": "mood-1"}, "sentences": [{"start": 0, "end": 8, "valence": 2.0}],
+           "entry": {"valence": 2.0}, "shift": None}
+    con.execute("INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (1, ?, ?, ?, 'x')",
+                (analysis.text_hash("Hi. Bye."), json.dumps({"mood": "mood-1", "emotions": None, "topics": None,
+                 "patterns": None, "needs": None}), json.dumps(old)))
+    assert analysis.get(con, 1, "Hi. Bye.")["entry"] == {"valence": 2.0} and calls == []
+
+
+def test_parse_parts():
+    assert analysis.parse_parts(None) == analysis.KINDS
+    assert analysis.parse_parts("mood, emotions,mood") == ("mood", "emotions")
+    with pytest.raises(ValueError):
+        analysis.parse_parts("mood,vibes")

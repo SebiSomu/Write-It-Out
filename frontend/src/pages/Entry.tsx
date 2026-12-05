@@ -6,7 +6,7 @@ import EntryPatterns from '../components/EntryPatterns';
 import LoopNote from '../components/LoopNote';
 import EntryNeeds from '../components/EntryNeeds';
 import MoodTrace from '../components/MoodTrace';
-import { api } from '../lib/api';
+import { api, FAST_PARTS } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
 
 export default function EntryPage() {
@@ -14,7 +14,11 @@ export default function EntryPage() {
     const navigate = useNavigate();
     const [entry] = createResource(() => Number(params.id), api.get);
     const [feeling] = createResource(() => Number(params.id), api.getFeeling);
-    const [analysis, { refetch: reanalyse }] = createResource(() => (entry()?.status === 'done' ? Number(params.id) : false), api.analysis);
+    // Everything but needs first, so the page fills in fast; needs (slow) is asked for after.
+    const [analysis, { refetch: reanalyse }] = createResource(
+        () => (entry()?.status === 'done' ? Number(params.id) : false),
+        (id) => api.analysis(id, FAST_PARTS),
+    );
     // Reading a resource that failed throws, so everything below reads it through this.
     // 'refreshing' keeps the last result on screen while a topic correction reloads it.
     const ready = () => (analysis.state === 'ready' || analysis.state === 'refreshing' ? analysis() : undefined);
@@ -26,6 +30,17 @@ export default function EntryPage() {
         const a = ready();
         return a && !a.available ? a : undefined;
     };
+    // Needs: the full analysis, asked for once the fast parts are on screen. Fast parts come from
+    // the cache, so only needs is computed. Refetched whenever the fast analysis reloads.
+    const [full, { refetch: reloadNeeds }] = createResource(
+        () => (ok() && ok()!.models.needs !== undefined ? { id: Number(params.id), at: ok() } : false),
+        ({ id }) => api.analysis(id),
+    );
+    const needsOf = () => {
+        const f = full.state === 'ready' || full.state === 'refreshing' ? full() : undefined;
+        return f && f.available && f.needs && f.need_view ? { found: f.needs, view: f.need_view } : undefined;
+    };
+    const needsPending = () => !!ok()?.pending?.includes('needs') && (full.loading || full.state === 'unresolved');
     // F9: the loop ending at this entry, if any. Asked for once this entry's own analysis exists.
     const [loops, { refetch: reloadLoops }] = createResource(() => (ok() ? Number(params.id) : false), (id) => api.loops(id));
     const loop = () => {
@@ -139,7 +154,10 @@ export default function EntryPage() {
                                                     />
                                                 )}
                                             </Show>
-                                            <Show when={r().needs && r().need_view ? { found: r().needs!, view: r().need_view! } : undefined}>
+                                            <Show when={needsPending()}>
+                                                <p class="mood-note mood-pending">Reading the entry for needs…</p>
+                                            </Show>
+                                            <Show when={needsOf()}>
                                                 {(n) => (
                                                     <EntryNeeds
                                                         entryId={e().id}
@@ -147,7 +165,7 @@ export default function EntryPage() {
                                                         found={n().found}
                                                         view={n().view}
                                                         highlight={setRange}
-                                                        changed={() => reanalyse()}
+                                                        changed={() => reloadNeeds()}
                                                     />
                                                 )}
                                             </Show>

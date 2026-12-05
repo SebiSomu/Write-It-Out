@@ -82,12 +82,16 @@ def _load(path: str):
 
 def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None = None,
             topics_dir: Path | None = None, patterns_dir: Path | None = None,
-            needs_dir: Path | None = None) -> dict:
+            needs_dir: Path | None = None, only: tuple[str, ...] | None = None) -> dict:
+    """only: run just these kinds (the backend caches each kind separately); the others are
+    reported as not run (null), exactly like an untrained model."""
     dirs = {"mood": Path(mood_dir) if mood_dir else model_dir("mood"),
             "emotions": Path(emotions_dir) if emotions_dir else model_dir("emotions"),
             "topics": Path(topics_dir) if topics_dir else model_dir("topics"),
             "patterns": Path(patterns_dir) if patterns_dir else model_dir("patterns"),
             "needs": Path(needs_dir) if needs_dir else model_dir("needs")}
+    if only is not None:
+        dirs = {k: (d if k in only else None) for k, d in dirs.items()}
     if not any(dirs.values()):
         raise ModelNotTrained(
             f"No trained models in {CHECKPOINTS_DIR}. Train with `python -m writeitout_ml.train` "

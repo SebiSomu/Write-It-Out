@@ -128,7 +128,7 @@ def client(tmp_path, monkeypatch):
     mod.model_dir = lambda k: (tmp_path / "mood-1") if k == "mood" else None
     # Fake mood: exam entries read unpleasant, everything else pleasant.
     v = lambda text: 2.6 if "exam" in text else 3.4  # noqa: E731
-    mod.analyze = lambda text: {"models": {"mood": "mood-1"},
+    mod.analyze = lambda text, only=None: {"models": {"mood": "mood-1"},
                                 "sentences": [{"start": 0, "end": len(text), "valence": v(text)}],
                                 "entry": {"valence": v(text), "arousal": 3.0}, "shift": None}
     monkeypatch.setattr(analysis, "_ml", lambda: mod)

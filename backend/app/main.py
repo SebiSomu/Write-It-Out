@@ -391,9 +391,16 @@ def set_entry_safety(entry_id: int, data: SafetyChoice):
 # ---------- F3/F5: model analysis ----------
 
 @app.get("/api/entries/{entry_id}/analysis")
-def entry_analysis(entry_id: int):
-    """Mood (and emotions, once trained) per sentence. `available: false` with a reason when the
-    models aren't installed or trained; the app shows the reason instead of made-up numbers."""
+def entry_analysis(entry_id: int, parts: str | None = None):
+    """Mood, emotions, topics, patterns and needs. `available: false` with a reason when the
+    models aren't installed or trained; the app shows the reason instead of made-up numbers.
+
+    parts: comma-separated kinds to make sure of (default: all). Only those are computed if
+    missing; others already cached come back too, the rest are listed in `pending`."""
+    try:
+        wanted = analysis.parse_parts(parts)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
     with db.connect() as con:
         body = get_row(con, entry_id)["body"]
         state = safety_state(con, entry_id, body)
@@ -401,7 +408,7 @@ def entry_analysis(entry_id: int):
             return {"available": False, "safety": True,
                     "reason": "This entry isn't analysed because it may be about hurting yourself."}
         try:
-            result = analysis.get(con, entry_id, body)
+            result = analysis.get(con, entry_id, body, wanted)
             fixes = {r["topic"]: bool(r["present"]) for r in con.execute(
                 "SELECT topic, present FROM topic_overrides WHERE entry_id = ?", (entry_id,))}
             dismissed = [{"pattern": r["pattern"], "start": r["start_char"], "end": r["end_char"]} for r in con.execute(
@@ -439,7 +446,7 @@ def timeline():
         for r in rows:
             mood = None
             if available and models.get("mood") and r["body"].strip() and r["id"] not in held:
-                hit = analysis.cached(con, r["id"], r["body"], models)
+                hit = analysis.cached(con, r["id"], r["body"], models, ("mood",))
                 if hit is None:
                     missing.append(r["id"])
                 elif hit.get("entry"):
@@ -523,7 +530,7 @@ def cached_analyses(con) -> dict:
     for r in con.execute("SELECT id, body FROM entries WHERE status = 'done'"):
         if not r["body"].strip() or r["id"] in held:
             continue
-        hit = analysis.cached(con, r["id"], r["body"], models)
+        hit = analysis.cached(con, r["id"], r["body"], models, ("mood", "topics"))
         if hit is None:
             out["missing"].append(r["id"])
             continue
@@ -815,7 +822,7 @@ def personal_items(con) -> dict:
             continue
         if not r["body"].strip() or r["id"] in held:
             continue
-        hit = analysis.cached(con, r["id"], r["body"], models)
+        hit = analysis.cached(con, r["id"], r["body"], models, ("mood",))
         if hit is None:
             out["missing"].append(r["id"])
             continue
@@ -969,7 +976,7 @@ def answer_need(entry_id: int, data: NeedAnswer):
             con.execute("DELETE FROM need_feedback WHERE entry_id = ? AND label = ?", (entry_id, data.label))
             return Response(status_code=204)
         try:
-            hit = analysis.cached(con, entry_id, body, analysis.current_models())
+            hit = analysis.cached(con, entry_id, body, analysis.current_models(), ("needs",))
         except analysis.Unavailable as e:
             raise HTTPException(409, str(e))
         if not hit or not hit.get("needs") or data.label not in hit["needs"]["labels"]:

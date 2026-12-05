@@ -17,7 +17,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(vault, "LEGACY_KDF", tmp_path / "kdf.json")
     mod = types.SimpleNamespace(KINDS=("mood",), ModelNotTrained=type("M", (RuntimeError,), {}))
     mod.model_dir = lambda k: (tmp_path / "mood-1") if k == "mood" else None
-    mod.analyze = lambda text: {"models": {"mood": "mood-1"}, "sentences": [{"start": 0, "end": len(text), "valence": 3.0}],
+    mod.analyze = lambda text, only=None: {"models": {"mood": "mood-1"}, "sentences": [{"start": 0, "end": len(text), "valence": 3.0}],
                                 "entry": {"valence": 3.0, "arousal": 3.0}, "shift": None}
     monkeypatch.setattr(analysis, "_ml", lambda: mod)
     from app.main import app

@@ -13,11 +13,11 @@ export default function FeelingHints(props: {
     onPick: (word: string) => void;
     onSave: (word: string) => void;
 }) {
-    // The analysis is cached per entry, so this also prepares the entry page.
+    // Only the emotions part is computed here (seconds); it is cached for the entry page too.
     const [data] = createResource(
         () => (props.held ? null : props.entryId),
         async (id) => {
-            const [a, e] = await Promise.all([api.analysis(id), api.get(id)]);
+            const [a, e] = await Promise.all([api.analysis(id, ['emotions']), api.get(id)]);
             return a.available && a.feeling_hints ? { hints: a.feeling_hints, body: e.body } : null;
         },
     );

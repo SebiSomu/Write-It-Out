@@ -13,10 +13,9 @@ import json
 import threading
 from datetime import datetime, timezone
 
-# Only one analysis at a time: model loading isn't worth doing twice, and parallel CPU
-# inference just makes every request slower.
-_lock = threading.Lock()
-
+# Only one analysis at a time: model loading isn't worth doing twice, parallel CPU inference just
+# makes every request slower, and the cached row is read, extended and written as one step.
+_lock = threading.RLock()
 
 class Unavailable(Exception):
     pass
@@ -51,38 +50,131 @@ def current_models() -> dict[str, str | None]:
     return out
 
 
-def run(text: str) -> dict:
+# The analysis is cached in parts, one per model, so a page can ask only for what it shows: the
+# feeling page needs emotions (seconds), the entry page shows mood and topics before needs (the
+# slow one) arrives. Which fields each part fills in:
+KINDS = ("mood", "emotions", "topics", "patterns", "needs")
+FAST = ("mood", "emotions", "topics", "patterns")
+ENTRY_KEYS = {"mood": ("entry", "shift"), "emotions": (), "topics": ("topics",), "patterns": ("patterns",),
+              "needs": ("needs",)}
+SENTENCE_KEYS = {"mood": ("valence", "arousal"), "emotions": ("emotions",)}
+
+
+def parse_parts(text: str | None) -> tuple[str, ...]:
+    """'mood,emotions' -> ('mood', 'emotions'); None or '' -> every part. Unknown names raise."""
+    if not text:
+        return KINDS
+    parts = tuple(dict.fromkeys(p.strip() for p in text.split(",") if p.strip()))
+    bad = [p for p in parts if p not in KINDS]
+    if bad:
+        raise ValueError(f"unknown analysis part(s): {', '.join(bad)}")
+    return parts
+
+
+def run(text: str, only: tuple[str, ...] | None = None) -> dict:
     inference = _ml()
     with _lock:
         try:
-            return inference.analyze(text)
+            return inference.analyze(text) if only is None else inference.analyze(text, only=tuple(only))
         except inference.ModelNotTrained as e:
             raise Unavailable(str(e)) from e
 
 
-def cached(con, entry_id: int, body: str, models: dict) -> dict | None:
-    """The stored analysis if it was made from this exact text with these models, else None."""
+def _stored(con, entry_id: int, body: str, models: dict) -> tuple[dict | None, dict]:
+    """The cached result and the model names it was made with, if it is for this exact text and
+    sentence splitting; else (None, {})."""
     row = con.execute("SELECT text_hash, models, result FROM analyses WHERE entry_id = ?", (entry_id,)).fetchone()
-    if row is not None and row["text_hash"] == text_hash(body) and json.loads(row["models"]) == models:
-        return json.loads(row["result"])
-    return None
+    if row is None or row["text_hash"] != text_hash(body):
+        return None, {}
+    made_with = json.loads(row["models"])
+    if made_with.get("segmenter") != models.get("segmenter"):
+        return None, {}
+    return json.loads(row["result"]), made_with
 
 
-def get(con, entry_id: int, body: str) -> dict:
-    """Cached analysis if still fresh, else compute and store it. Raises Unavailable."""
-    models = current_models()
-    h = text_hash(body)
-    hit = cached(con, entry_id, body, models)
-    if hit is not None:
-        return hit
-    result = run(body)
-    con.execute(
-        "INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (?, ?, ?, ?, ?) "
-        "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash, models = excluded.models, "
-        "result = excluded.result, created_at = excluded.created_at",
-        (entry_id, h, json.dumps(models), json.dumps(result),
-         datetime.now(timezone.utc).isoformat(timespec="seconds")))
-    return result
+def _fresh(made_with: dict, models: dict) -> set[str]:
+    """Parts whose stored result came from the model in use now. A kind with no model now is
+    'fresh' too: there is nothing to compute, and its fields are cleared in _view."""
+    return {k for k in KINDS if models.get(k) is None or (k in made_with and made_with[k] == models[k])}
+
+
+def _view(result: dict, fresh: set[str], models: dict) -> dict:
+    """The stored result with every part that isn't fresh (or has no model) emptied, and
+    `pending`: parts that have a model but aren't computed yet."""
+    out = dict(result)
+    out["sentences"] = [dict(s) for s in result.get("sentences", [])]
+    for k in KINDS:
+        if k in fresh and models.get(k) is not None:
+            continue
+        for key in ENTRY_KEYS[k]:
+            out[key] = None
+        for s in out["sentences"]:
+            for key in SENTENCE_KEYS.get(k, ()):
+                s.pop(key, None)
+    out["models"] = {k: (models.get(k) if k in fresh else None) for k in KINDS}
+    out["pending"] = [k for k in KINDS if models.get(k) is not None and k not in fresh]
+    return out
+
+
+def _merge(base: dict | None, new: dict, parts: tuple[str, ...]) -> dict:
+    """Put the fields of `parts` from `new` into `base`. Same text and splitting, so sentences
+    line up one to one; if they somehow don't, `new` replaces `base`."""
+    if base is None or [(s["start"], s["end"]) for s in base.get("sentences", [])] != \
+            [(s["start"], s["end"]) for s in new.get("sentences", [])]:
+        base = {"sentences": [{"start": s["start"], "end": s["end"]} for s in new.get("sentences", [])],
+                **{key: None for k in KINDS for key in ENTRY_KEYS[k]}}
+    out = dict(base)
+    out["sentences"] = [dict(s) for s in base["sentences"]]
+    for k in parts:
+        for key in ENTRY_KEYS[k]:
+            out[key] = new.get(key)
+        for mine, theirs in zip(out["sentences"], new.get("sentences", [])):
+            for key in SENTENCE_KEYS.get(k, ()):
+                if key in theirs:
+                    mine[key] = theirs[key]
+                else:
+                    mine.pop(key, None)
+    return out
+
+
+def cached(con, entry_id: int, body: str, models: dict, parts: tuple[str, ...] = KINDS) -> dict | None:
+    """The stored analysis if the requested parts were made from this exact text with the models in
+    use now, else None. Parts not requested may be missing or stale (see `pending`)."""
+    result, made_with = _stored(con, entry_id, body, models)
+    if result is None:
+        return None
+    fresh = _fresh(made_with, models)
+    if any(k not in fresh for k in parts):
+        return None
+    return _view(result, fresh, models)
+
+
+def get(con, entry_id: int, body: str, parts: tuple[str, ...] = KINDS) -> dict:
+    """The requested parts, from the cache where fresh, computing only the rest. Raises Unavailable.
+    Parts not requested come back too if they are already cached, else they are listed in
+    `pending`."""
+    with _lock:
+        models = current_models()
+        result, made_with = _stored(con, entry_id, body, models)
+        fresh = _fresh(made_with, models) if result is not None else {k for k in KINDS if models.get(k) is None}
+        todo = tuple(k for k in KINDS if k in parts and k not in fresh)
+        if not todo:
+            if result is None:  # every requested part has no model, and nothing is stored
+                result = {"sentences": [], **{key: None for k in KINDS for key in ENTRY_KEYS[k]}}
+            return _view(result, fresh, models)
+        new = run(body, only=todo)
+        result = _merge(result, new, todo)
+        made_with = {"segmenter": models.get("segmenter"),
+                     **{k: made_with[k] for k in KINDS if k in fresh and k in made_with and models.get(k) is not None},
+                     **{k: models[k] for k in todo}}
+        con.execute(
+            "INSERT INTO analyses (entry_id, text_hash, models, result, created_at) VALUES (?, ?, ?, ?, ?) "
+            "ON CONFLICT (entry_id) DO UPDATE SET text_hash = excluded.text_hash, models = excluded.models, "
+            "result = excluded.result, created_at = excluded.created_at",
+            (entry_id, text_hash(body), json.dumps(made_with), json.dumps(result),
+             datetime.now(timezone.utc).isoformat(timespec="seconds")))
+        con.commit()  # before the lock is released, so the next request sees this row
+        return _view(result, fresh | set(todo), models)
 
 
 def about() -> dict:

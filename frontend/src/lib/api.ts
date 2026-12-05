@@ -177,10 +177,14 @@ export interface FeelingHints {
     missing_dev_scores: boolean;
 }
 
+export type AnalysisPart = 'mood' | 'emotions' | 'topics' | 'patterns' | 'needs';
+/** Everything but needs, which is by far the slowest (24 NLI passes per sentence). */
+export const FAST_PARTS: AnalysisPart[] = ['mood', 'emotions', 'topics', 'patterns'];
+
 export type Analysis =
     | {
             available: true;
-            models: { mood: string | null; emotions: string | null; topics: string | null; patterns?: string | null };
+            models: { mood: string | null; emotions: string | null; topics: string | null; patterns?: string | null; needs?: string | null };
             sentences: AnalyzedSentence[];
             entry: { valence: number; arousal: number } | null;
             shift: { valence: number; arousal: number } | null;
@@ -194,6 +198,7 @@ export type Analysis =
             needs?: EntryNeeds | null;
             need_view?: NeedView | null;
             feeling_hints?: FeelingHints | null;
+            pending?: AnalysisPart[];
         }
     | { available: false; reason: string; safety?: boolean };
 
@@ -414,7 +419,9 @@ export const api = {
     getFeeling: (id: number) => request<Feeling | null>(`/entries/${id}/feeling`),
     setFeeling: (id: number, word: string) => request<Feeling>(`/entries/${id}/feeling`, { method: 'PUT', body: JSON.stringify({ word }) }),
     clearFeeling: (id: number) => request<void>(`/entries/${id}/feeling`, { method: 'DELETE' }),
-    analysis: (id: number) => request<Analysis>(`/entries/${id}/analysis`),
+    /** parts: compute only these if missing (the rest come back if cached, else in `pending`). */
+    analysis: (id: number, parts?: AnalysisPart[]) =>
+        request<Analysis>(`/entries/${id}/analysis${parts ? `?parts=${parts.join(',')}` : ''}`),
     timeline: () => request<Timeline>('/timeline'),
     people: () => request<PeopleData>('/people'),
     topics: () => request<TopicsData>('/topics'),
