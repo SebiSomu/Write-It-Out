@@ -1,7 +1,8 @@
 import { A } from '@solidjs/router';
-import { createResource, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createResource, For, Match, Show, Switch } from 'solid-js';
 import { api } from '../lib/api';
 import { monthYear, plural } from '../lib/dates';
+import { quadrantName } from '../lib/feelings';
 
 const monthLabel = (key: string) => {
     const [y, m] = key.split('-').map(Number);
@@ -14,6 +15,9 @@ const ENTROPY_HELP =
 
 export default function Feelings() {
     const [stats] = createResource(() => api.vocabularyStats(-new Date().getTimezoneOffset()));
+    // Words from the list have a place on the mood map (own words don't, so they get no colour).
+    const [vocab] = createResource(() => api.feelings().catch(() => null));
+    const quadrants = createMemo(() => new Map((vocab()?.words ?? []).map((w) => [w.word, w.quadrant ?? undefined] as const)));
 
     return (
         <>
@@ -47,7 +51,7 @@ export default function Feelings() {
                                         <ul class="vocab-words">
                                             <For each={m.words}>
                                                 {(w) => (
-                                                    <li>
+                                                    <li data-q={quadrants().get(w.word)} title={quadrantName(quadrants().get(w.word))}>
                                                         {w.word}
                                                         <Show when={w.count > 1}><span class="vocab-count">×{w.count}</span></Show>
                                                     </li>

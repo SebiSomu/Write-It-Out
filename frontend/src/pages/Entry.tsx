@@ -8,6 +8,7 @@ import EntryNeeds from '../components/EntryNeeds';
 import MoodTrace from '../components/MoodTrace';
 import { api, FAST_PARTS } from '../lib/api';
 import { longDate, plural, time } from '../lib/dates';
+import { quadrantName, quadrantOf } from '../lib/feelings';
 
 export default function EntryPage() {
     const params = useParams();
@@ -116,7 +117,7 @@ export default function EntryPage() {
                         <Show when={e().status === 'done' && !feeling.loading}>
                             <p class="felt">
                                 <Show when={feeling()} fallback={<A href={`/entries/${e().id}/feel`}>Name the feeling</A>}>
-                                    {(f) => <>Felt <span class="felt-word">{f().word}</span> <A href={`/entries/${e().id}/feel`}>Change</A></>}
+                                    {(f) => <>Felt <span class="felt-word" data-q={quadrantOf(f().valence, f().arousal)} title={quadrantName(quadrantOf(f().valence, f().arousal))}>{f().word}</span> <A href={`/entries/${e().id}/feel`}>Change</A></>}
                                 </Show>
                             </p>
                         </Show>

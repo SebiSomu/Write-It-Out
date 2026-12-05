@@ -12,6 +12,13 @@
     --danger: #8a2f2f;
     --selection: #d3deea;
 
+    /* Mood-map quadrants (pleasant/unpleasant x energy), as in the How We Feel mood meter. Muted to
+       sit on the paper. The words are always shown too, so colour is never the only cue. */
+    --q-yellow: #b58900;  /* pleasant, lots of energy */
+    --q-green: #2a8f6a;   /* pleasant, calm */
+    --q-red: #a8321f;     /* unpleasant, lots of energy */
+    --q-blue: #3a64b8;    /* unpleasant, low energy */
+
     --serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
     --sans: 'Instrument Sans Variable', system-ui, sans-serif;
 
@@ -41,5 +48,9 @@
         --accent-ink: #192028;
         --danger: #e09a9a;
         --selection: #34475c;
+        --q-yellow: #bf9420;
+        --q-green: #3a9f7c;
+        --q-red: #d9523f;
+        --q-blue: #7098dc;
     }
 }

@@ -2,15 +2,11 @@ import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { api, ApiError, type FeelingWord } from '../lib/api';
 import FeelingHints from '../components/FeelingHints';
+import { QUADRANTS, quadrantName } from '../lib/feelings';
 import SafetyNote from '../components/SafetyNote';
 
-/** Mood-map groups. Positions come from NRC VAD; without the lexicon the words are shown ungrouped. */
-const GROUPS: { key: string; label: string }[] = [
-    { key: 'pleasant-high', label: 'Pleasant, lots of energy' },
-    { key: 'pleasant-low', label: 'Pleasant, calm' },
-    { key: 'unpleasant-high', label: 'Unpleasant, lots of energy' },
-    { key: 'unpleasant-low', label: 'Unpleasant, low energy' },
-];
+/** Mood-map groups: positions come from NRC VAD; without the lexicon the words are shown ungrouped. */
+const GROUPS = QUADRANTS;
 
 export default function Feel() {
     const params = useParams();
@@ -38,6 +34,10 @@ export default function Feel() {
         return { placed: placed.filter((g) => g.words.length), unplaced };
     });
 
+    // Quadrant of every word we have a position for, so recent and suggested words get their colour too.
+    const quadrants = createMemo(() => new Map((vocab()?.words ?? []).map((w) => [w.word, w.quadrant] as const)));
+    const quadrantFor = (word: string) => quadrants().get(word) ?? undefined;
+
     const save = async (word: string) => {
         setSaving(true);
         setError('');
@@ -62,6 +62,8 @@ export default function Feel() {
             <button
                 type="button"
                 class="feeling-word"
+                data-q={quadrantFor(word)}
+                title={quadrantName(quadrantFor(word))}
                 aria-pressed={chosen() === word}
                 onClick={() => { setChosen(word); setOwn(''); }}
                 onDblClick={() => save(word)}
@@ -79,7 +81,7 @@ export default function Feel() {
             <h1 class="page-title">How did that feel?</h1>
             <p class="lede">Pick the word that fits best, or write your own. Naming a feeling is part of writing it out.</p>
 
-            <FeelingHints entryId={id()} held={!!safety()?.held} chosen={chosen()} onPick={(w) => { setChosen(w); setOwn(''); }} onSave={save} />
+            <FeelingHints entryId={id()} held={!!safety()?.held} chosen={chosen()} quadrantFor={quadrantFor} onPick={(w) => { setChosen(w); setOwn(''); }} onSave={save} />
 
             <Show when={(recent() ?? []).length}>
                 <div class="feeling-group">
@@ -92,7 +94,7 @@ export default function Feel() {
             <For each={grouped().placed}>
                 {(g) => (
                     <div class="feeling-group">
-                        <h2 class="feeling-group-label">{g.label}</h2>
+                        <h2 class="feeling-group-label" data-q={g.key}>{g.label}</h2>
                         <div class="feeling-words"><For each={g.words}>{(w) => <Word w={w} />}</For></div>
                     </div>
                 )}

@@ -172,7 +172,28 @@ main {
 .actions .meta { margin: 0 auto 0 0; }
 
 .felt { margin: -1.5rem 0 2rem; color: var(--muted); font-size: var(--t-ui); }
-.felt-word { font: italic 400 var(--t-page)/1 var(--serif); color: var(--ink); margin-right: 0.5rem; }
+.felt-word { font: italic 400 var(--t-page)/1.3 var(--serif); color: var(--ink); margin-right: 0.5rem; }
+
+/* Mood-map colour: an element with data-q is boxed in its quadrant's colour (a light tint and a
+   border). The word stays in ink, so it is always readable and colour is never the only cue (the
+   group headings and tooltips say the same in words). */
+[data-q='pleasant-high'] { --q: var(--q-yellow); }
+[data-q='pleasant-low'] { --q: var(--q-green); }
+[data-q='unpleasant-high'] { --q: var(--q-red); }
+[data-q='unpleasant-low'] { --q: var(--q-blue); }
+.felt-word[data-q], .feeling-hints-words[data-q], .vocab-words li[data-q] {
+    background: color-mix(in srgb, var(--q) 14%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--q) 50%, var(--paper));
+    border-radius: var(--radius);
+}
+.felt-word { display: inline-block; padding: 0.2rem 0.6rem; line-height: 1.3; border: 1px solid transparent; border-radius: var(--radius); }
+.feeling-hints-words { display: inline-block; padding: 0 0.4rem; border: 1px solid transparent; border-radius: var(--radius); }
+.vocab-words li { padding: 0.05rem 0.6rem; border: 1px solid transparent; border-radius: var(--radius); }
+/* group headings keep a dot: they are labels, not words to pick */
+.feeling-group-label[data-q]::before {
+    content: ''; display: inline-block; width: 0.7em; height: 0.7em; margin-right: 0.45em;
+    border-radius: 50%; background: var(--q); vertical-align: -0.02em;
+}
 .felt a { color: var(--muted); }
 .felt a:hover { color: var(--ink); }
 
@@ -181,12 +202,21 @@ main {
 .feeling-group-label { display: block; margin: 0 0 0.6rem; font: 500 var(--t-small)/1.3 var(--sans); color: var(--muted); }
 .feeling-words { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; }
 .feeling-word {
-    border: 1px solid transparent; border-radius: 999px; background: transparent; cursor: pointer;
+    border: 1px solid transparent; border-radius: var(--radius); background: transparent; cursor: pointer;
     padding: 0.2rem 0.7rem; font: 400 1.125rem/1.5 var(--serif); color: var(--ink);
     transition: background-color 150ms, border-color 150ms, color 150ms;
 }
 .feeling-word:hover { border-color: var(--rule); }
+.feeling-word[data-q] {
+    background: color-mix(in srgb, var(--q) 14%, var(--paper));
+    border-color: color-mix(in srgb, var(--q) 50%, var(--paper));
+}
+.feeling-word[data-q]:hover { border-color: var(--q); }
 .feeling-word[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.feeling-word[aria-pressed='true'][data-q] {
+    background: color-mix(in srgb, var(--q) 38%, var(--paper)); border-color: var(--q); color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--q);
+}
 .feeling-own { margin: 0.5rem 0 2rem; }
 .feeling-own .input { width: min(100%, 20rem); font: 400 1.125rem/1.5 var(--serif); }
 .feel-actions .spacer { flex: 1; }

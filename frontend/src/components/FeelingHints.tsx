@@ -1,5 +1,6 @@
 import { createResource, For, Show } from 'solid-js';
 import { api } from '../lib/api';
+import { quadrantName } from '../lib/feelings';
 
 /**
  * F5: a few feeling words suggested from the entry's wording, with the sentence behind each.
@@ -10,6 +11,7 @@ export default function FeelingHints(props: {
     entryId: number;
     held: boolean;
     chosen: string | null;
+    quadrantFor: (word: string) => string | undefined;
     onPick: (word: string) => void;
     onSave: (word: string) => void;
 }) {
@@ -38,6 +40,8 @@ export default function FeelingHints(props: {
                                     <button
                                         type="button"
                                         class="feeling-word"
+                                        data-q={props.quadrantFor(word)}
+                                        title={quadrantName(props.quadrantFor(word))}
                                         aria-pressed={props.chosen === word}
                                         onClick={() => props.onPick(word)}
                                         onDblClick={() => props.onSave(word)}
@@ -51,7 +55,7 @@ export default function FeelingHints(props: {
                             <For each={d().hints.hints}>
                                 {(h) => (
                                     <li>
-                                        <span class="feeling-hints-words">{h.words.join(', ')}</span>
+                                        <span class="feeling-hints-words" data-q={props.quadrantFor(h.words[0])}>{h.words.join(', ')}</span>
                                         <q>{quote(h.sentences[0])}</q>
                                         <Show when={h.sentences.length > 1}>
                                             <span class="feeling-hints-more"> and {h.sentences.length - 1} more</span>
