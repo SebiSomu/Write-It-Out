@@ -48,7 +48,7 @@ def test_hints_rank_by_sentences_and_skip_fallback_labels():
     h = emotions.hints(r, META)
     assert [x["emotion"] for x in h["hints"]] == ["fear", "sadness"]
     assert h["hints"][0]["sentences"][0] == {"start": 11, "end": 20, "p": 0.9}
-    assert h["hints"][0]["words"] == ["scared", "afraid", "anxious", "worried"]
+    assert h["hints"][0]["words"] == ["scared", "frightened", "anxious", "worried"]
     assert [u["emotion"] for u in h["usable"]] == ["fear", "sadness", "joy", "nervousness"]
     assert h["missing_dev_scores"] is False
 

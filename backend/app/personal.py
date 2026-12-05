@@ -1,8 +1,10 @@
 """F11: personalization. A small ridge model learns, from the feelings you name (F2), how your
 own sense of an entry differs from the mood model's reading of its wording.
 
-Target: the valence of the word you named, from the NRC VAD Lexicon (-1..1). Entries named with
-your own word that isn't in the lexicon have no number and are skipped.
+Target: the valence of the word you named, on -1..1: its column on the How We Feel grid (placed by
+the writer, see feelings.py), or for your own words the NRC VAD Lexicon when installed. It is
+looked up when the model runs, so changing the grid file changes the targets. Entries named with a
+word that has no position are skipped.
 
 Three predictors are compared, all on the -1..1 scale:
 - base:     the mood model alone, its entry valence put on -1..1 the way the app draws it: the

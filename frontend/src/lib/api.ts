@@ -28,9 +28,15 @@ export interface FeelingWord {
     valence: number | null;
     arousal: number | null;
     quadrant: string | null;
+    /** How We Feel grid cell: pleasantness 1-12 (left to right), energy 1-12 (bottom to top). */
+    col: number | null;
+    row: number | null;
 }
 
 export interface Vocabulary {
+    /** 'grid': the How We Feel grid file; 'lexicon': the fallback list placed by NRC VAD. */
+    source: 'grid' | 'lexicon';
+    grid_size: number | null;
     lexicon: string | null;
     words: FeelingWord[];
     unplaced: string[];

@@ -249,7 +249,8 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
 
 @app.get("/api/feelings")
 def feeling_vocabulary():
-    """The word list, with NRC VAD positions when the lexicon is installed."""
+    """The word list: the How We Feel grid (cell and position per word), or the fallback list with
+    NRC VAD positions when the grid file is missing."""
     return feelings.vocabulary()
 
 
@@ -279,7 +280,7 @@ def read_feeling(entry_id: int):
     with db.connect() as con:
         get_row(con, entry_id)
         row = con.execute("SELECT * FROM feeling_labels WHERE entry_id = ?", (entry_id,)).fetchone()
-    return Feeling(**dict(row)) if row else None
+    return Feeling(**{**dict(row), **_current_position(row)}) if row else None
 
 
 @app.put("/api/entries/{entry_id}/feeling", response_model=Feeling)
@@ -299,7 +300,7 @@ def name_feeling(entry_id: int, data: FeelingIn):
             (entry_id, word, source, pos[0] if pos else None, pos[1] if pos else None, now()),
         )
         row = con.execute("SELECT * FROM feeling_labels WHERE entry_id = ?", (entry_id,)).fetchone()
-    return Feeling(**dict(row))
+    return Feeling(**{**dict(row), **_current_position(row)})
 
 
 @app.delete("/api/entries/{entry_id}/feeling", status_code=204)
@@ -458,7 +459,7 @@ def timeline():
                             "sentences": sum(1 for s in hit["sentences"] if "valence" in s)}
             points.append({
                 "id": r["id"], "title": r["title"], "created_at": r["created_at"], "words": words(r["body"]),
-                "feeling": {"word": r["word"], "valence": r["f_valence"], "arousal": r["f_arousal"]} if r["word"] else None,
+                "feeling": _feeling_point(r["word"], r["f_valence"], r["f_arousal"]) if r["word"] else None,
                 "mood": mood,
             })
     return {"available": available, "reason": reason, "models": models, "entries": points, "missing": missing}
@@ -801,15 +802,31 @@ def week_reflection(start: str | None = Query(None, description="Any day of the 
     }
 
 
+def _current_position(row) -> dict:
+    """valence/arousal of a saved feeling label from the current word list, when the word has one."""
+    pos = feelings.position(row["word"])
+    return {"valence": pos[0], "arousal": pos[1]} if pos else {}
+
+
+def _feeling_point(word: str, valence, arousal) -> dict:
+    """A named feeling with its current position (grid, else lexicon); the numbers saved with the
+    label are only used when the word has no position now."""
+    pos = feelings.position(word)
+    return {"word": word, "valence": pos[0] if pos else valence, "arousal": pos[1] if pos else arousal}
+
+
 # ---------- F11: personalization ----------
 
 def personal_items(con) -> dict:
-    """Finished entries with a named feeling that has a lexicon valence, joined with their cached
+    """Finished entries with a named feeling that has a position (grid or lexicon), joined with their cached
     mood analysis. `missing` lists labelled entries whose analysis isn't cached yet."""
     out = {"items": [], "missing": [], "labels": 0, "no_number": 0, "reason": None}
     rows = con.execute(
-        "SELECT e.id, e.body, e.created_at, f.valence FROM entries e JOIN feeling_labels f ON f.entry_id = e.id "
+        "SELECT e.id, e.body, e.created_at, f.word, f.valence FROM entries e JOIN feeling_labels f ON f.entry_id = e.id "
         "WHERE e.status = 'done' ORDER BY e.created_at").fetchall()
+    # The position is looked up now, not taken from when the word was saved, so every label uses the
+    # current word list (grid) and older labels saved with NRC numbers don't mix scales.
+    rows = [{**dict(r), "valence": (feelings.position(r["word"]) or (None,))[0]} for r in rows]
     out["labels"] = len(rows)
     try:
         models = analysis.current_models()

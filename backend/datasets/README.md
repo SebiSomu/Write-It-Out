@@ -10,7 +10,8 @@ package at another copy of this folder.
 | `emotions/` | `goemotions_train.csv`, `goemotions_dev.csv`, `goemotions_test.csv` | Emotions model (F5) |
 | `topics/` | `lemotif.csv` | Topics model (F8) |
 | `patterns/` | `Annotated_data.csv`, `Therapist_responses.csv`, `Psych_data.csv`, `thinking_traps.csv`, `cognitive_reframing.csv`, `README.md` (the Kaggle dataset's own) | Thinking patterns (F6): train/dev/test (Therapist Q&A) and cross-dataset test (Thinking Trap) |
-| `lexicons/nrc-vad/` | NRC VAD Lexicon v2.1 | Placing feeling words on the mood map (F2, F11) |
+| `feelings/` | `how-we-feel-emotions.txt` | The 144 feeling words (F2) and their grid cells: `word, pleasantness, energy`, 1–12; written down by the writer from the How We Feel app / Mood Meter |
+| `lexicons/nrc-vad/` | NRC VAD Lexicon v2.1 | Positions for feeling words the writer types themselves (F2, F11) |
 | `eval_set/` | `eval_labels.csv`, `eval_master.csv`, `real_world_worry.csv`, `negation_pairs.csv` | The 388-sentence evaluation set (labels by Claude, an LLM) and the file its sentences were drawn from; 88 sentence / negated-sentence pairs written by Claude for the negation check (`ml/writeitout_ml/negation.py`) |
 | `scripts/` | `convert.py`, `make_eval_set.py`, `eval_agreement.py` | Rebuild the CSVs from raw downloads; draw the evaluation set; labeler agreement |
 

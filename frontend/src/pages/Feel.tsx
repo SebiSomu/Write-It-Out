@@ -2,10 +2,11 @@ import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, createSignal, For, Show } from 'solid-js';
 import { api, ApiError, type FeelingWord } from '../lib/api';
 import FeelingHints from '../components/FeelingHints';
+import FeelingGrid from '../components/FeelingGrid';
 import { QUADRANTS, quadrantName } from '../lib/feelings';
 import SafetyNote from '../components/SafetyNote';
 
-/** Mood-map groups: positions come from NRC VAD; without the lexicon the words are shown ungrouped. */
+/** Fallback when the grid file is missing: words grouped by NRC VAD quadrant, or ungrouped without the lexicon. */
 const GROUPS = QUADRANTS;
 
 export default function Feel() {
@@ -27,6 +28,7 @@ export default function Feel() {
     const [error, setError] = createSignal('');
     const [saving, setSaving] = createSignal(false);
 
+    const onGrid = () => vocab()?.source === 'grid' && !!vocab()?.grid_size;
     const grouped = createMemo(() => {
         const words = vocab()?.words ?? [];
         const placed = GROUPS.map((g) => ({ ...g, words: words.filter((w) => w.quadrant === g.key) }));
@@ -91,6 +93,16 @@ export default function Feel() {
             </Show>
 
             <Show when={vocab.error}><p class="notice">{vocab.error?.message}</p></Show>
+            <Show when={onGrid()}>
+                <FeelingGrid
+                    words={vocab()!.words}
+                    size={vocab()!.grid_size!}
+                    chosen={chosen()}
+                    onPick={(w) => { setChosen(w); setOwn(''); }}
+                    onSave={save}
+                />
+            </Show>
+            <Show when={!onGrid()}>
             <For each={grouped().placed}>
                 {(g) => (
                     <div class="feeling-group">
@@ -106,6 +118,7 @@ export default function Feel() {
                     </Show>
                     <div class="feeling-words"><For each={grouped().unplaced}>{(w) => <Word w={w} />}</For></div>
                 </div>
+            </Show>
             </Show>
 
             <form class="feeling-own" onSubmit={useOwn}>
