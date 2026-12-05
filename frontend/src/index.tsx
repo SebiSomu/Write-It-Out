@@ -12,6 +12,7 @@ import Write from './pages/Write';
 import Entries from './pages/Entries';
 import EntryPage from './pages/Entry';
 import Settings from './pages/Settings';
+import TopicLabels from './pages/TopicLabels';
 import Feel from './pages/Feel';
 import Feelings from './pages/Feelings';
 import Timeline from './pages/Timeline';
@@ -33,6 +34,7 @@ render(
             <Route path="/personal" component={Personal} />
             <Route path="/feelings" component={Feelings} />
             <Route path="/settings" component={Settings} />
+            <Route path="/settings/topics" component={TopicLabels} />
             <Route path="*" component={() => <p class="page-title">This page doesn’t exist.</p>} />
         </Router>
     ),

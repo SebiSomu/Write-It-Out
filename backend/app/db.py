@@ -102,6 +102,16 @@ CREATE TABLE IF NOT EXISTS topic_overrides (
     PRIMARY KEY (entry_id, topic)
 );
 
+-- F8 evaluation: the writer's own topic labels for an entry, made blind (without the model's
+-- topics on screen). topics is a JSON list (may be empty: none of the 11). text_hash ties the label
+-- to the text it was made for; after an edit the label no longer counts.
+CREATE TABLE IF NOT EXISTS topic_labels (
+    entry_id     INTEGER PRIMARY KEY REFERENCES entries (id) ON DELETE CASCADE,
+    topics       TEXT    NOT NULL,
+    text_hash    TEXT    NOT NULL,
+    labelled_at  TEXT    NOT NULL
+);
+
 -- Small per-account settings, e.g. the first name used for the own-name marker (F7).
 CREATE TABLE IF NOT EXISTS profile (
     key    TEXT PRIMARY KEY,

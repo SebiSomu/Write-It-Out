@@ -1,3 +1,4 @@
+import { A } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
 import { api } from '../lib/api';
 import { deleteAccount, username } from '../lib/vault';
@@ -40,6 +41,12 @@ export default function Settings() {
         <>
             <h1 class="page-title">Settings</h1>
             <p class="lede">Logged in as {username()}. Your entries are encrypted with your password and stored only on this computer.</p>
+
+            <section class="setting">
+                <h2>Check the topic model</h2>
+                <p>Label some of your entries with their topics and see how well the model’s topics match yours.</p>
+                <A href="/settings/topics" class="btn">Label topics</A>
+            </section>
 
             <section class="setting">
                 <h2>Export entries</h2>

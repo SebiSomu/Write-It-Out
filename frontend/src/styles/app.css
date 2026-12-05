@@ -487,3 +487,16 @@ main {
 .feeling-hints-why li { padding: 0.15rem 0; }
 .feeling-hints-words { color: var(--ink); margin-right: 0.5rem; }
 .feeling-hints-why q { font-family: var(--serif); font-style: italic; }
+
+/* F8 check: labelling topics on your own entries (Settings > Check the topic model) */
+.tl-progress { color: var(--muted); font-size: var(--t-ui); margin: 0 0 1.5rem; max-width: 34rem; }
+.tl-card { border-top: 1px solid var(--rule); padding-top: 1.25rem; margin: 0 0 3rem; }
+.tl-title { font: 400 var(--t-title)/1.2 var(--serif); margin: 0 0 1rem; }
+.tl-body { margin-bottom: 1.5rem; max-height: 24rem; overflow-y: auto; }
+.tl-topics { border: 0; padding: 0; margin: 0 0 1.5rem; }
+.tl-results { margin: 0 0 3rem; }
+.tl-results p { max-width: 40rem; }
+.tl-table td:not(:first-child), .tl-table th:not(:first-child) { text-align: right; }
+.tl-few td { color: var(--muted); }
+.tl-diffs { padding-left: 1.1rem; }
+.tl-diffs li { padding: 0.15rem 0; }

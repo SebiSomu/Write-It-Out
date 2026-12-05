@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -7,7 +8,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import analysis, db, emotions, feelings, loops, markers, needs, people, personal, safety, vault, vocabulary, weekly
+from . import analysis, db, emotions, feelings, topic_eval, loops, markers, needs, people, personal, safety, vault, vocabulary, weekly
 
 app = FastAPI(title="Write It Out")
 # Only answer requests addressed to this computer. Blocks DNS-rebinding attacks,
@@ -210,6 +211,8 @@ def export_all():
         pattern_fixes = [dict(r) for r in con.execute("SELECT entry_id, pattern, start_char, end_char FROM pattern_dismissals")]
         loop_fixes = [r["entry_id"] for r in con.execute("SELECT entry_id FROM loop_dismissals")]
         need_answers = [dict(r) for r in con.execute("SELECT entry_id, label, fits, score, model FROM need_feedback")]
+        topic_labels = [{**dict(r), "topics": json.loads(r["topics"])} for r in con.execute(
+            "SELECT entry_id, topics, labelled_at FROM topic_labels")]
     entries = []
     for r in rows:
         e = dict(r)
@@ -219,7 +222,7 @@ def export_all():
     return {"app": "write-it-out", "exported_at": now(), "entries": entries, "people_corrections": corrections,
             "topic_corrections": topic_fixes, "pattern_dismissals": pattern_fixes,
             "loop_dismissals": loop_fixes,
-            "need_feedback": need_answers}
+            "need_feedback": need_answers, "topic_labels": topic_labels}
 
 
 @app.delete("/api/entries", status_code=204)
@@ -237,6 +240,7 @@ def delete_all(confirm: str = Query(..., description="Must be 'delete'")):
         con.execute("DELETE FROM pattern_dismissals")
         con.execute("DELETE FROM loop_dismissals")
         con.execute("DELETE FROM need_feedback")
+        con.execute("DELETE FROM topic_labels")
         con.execute("DELETE FROM entries")
     return Response(status_code=204)
 
@@ -987,3 +991,106 @@ def answer_need(entry_id: int, data: NeedAnswer):
             "model = excluded.model",
             (entry_id, data.label, int(data.fits), hit["needs"]["labels"][data.label]["score"], hit["models"]["needs"]))
     return Response(status_code=204)
+
+
+# ---------- F8 check: label topics on your own entries ----------
+
+class TopicLabel(BaseModel):
+    topics: list[str]
+
+
+def _labelable(con) -> list:
+    """Finished, non-empty entries that aren't held by the safety check, in the fixed shuffle order."""
+    held = held_ids(con)
+    rows = [r for r in con.execute("SELECT id, title, body, created_at FROM entries WHERE status = 'done'")
+            if r["body"].strip() and r["id"] not in held]
+    return sorted(rows, key=lambda r: topic_eval.order_key(r["id"]))
+
+
+def _labels(con) -> dict[int, dict]:
+    return {r["entry_id"]: {"topics": json.loads(r["topics"]), "text_hash": r["text_hash"]}
+            for r in con.execute("SELECT entry_id, topics, text_hash FROM topic_labels")}
+
+
+@app.get("/api/topic-labels")
+def topic_labels_state():
+    """Progress and the entries still to label, in a fixed shuffled order. The page shows each
+    entry without the model's topics, on purpose."""
+    with db.connect() as con:
+        rows = _labelable(con)
+        labels = _labels(con)
+    current = {r["id"] for r in rows if r["id"] in labels and labels[r["id"]]["text_hash"] == analysis.text_hash(r["body"])}
+    stale = [r["id"] for r in rows if r["id"] in labels and r["id"] not in current]
+    return {"total": len(rows), "labelled": len(current), "stale": stale,
+            "queue": [r["id"] for r in rows if r["id"] not in current],
+            "topics": list(topic_eval.TOPICS)}
+
+
+@app.put("/api/topic-labels/{entry_id}", status_code=204)
+def set_topic_label(entry_id: int, data: TopicLabel):
+    bad = [t for t in data.topics if t not in topic_eval.TOPICS]
+    if bad:
+        raise HTTPException(422, f"unknown topic(s): {', '.join(bad)}")
+    with db.connect() as con:
+        body = get_row(con, entry_id)["body"]
+        topics = [t for t in topic_eval.TOPICS if t in set(data.topics)]
+        con.execute(
+            "INSERT INTO topic_labels (entry_id, topics, text_hash, labelled_at) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (entry_id) DO UPDATE SET topics = excluded.topics, text_hash = excluded.text_hash, "
+            "labelled_at = excluded.labelled_at",
+            (entry_id, json.dumps(topics), analysis.text_hash(body), now()))
+    return Response(status_code=204)
+
+
+@app.delete("/api/topic-labels/{entry_id}", status_code=204)
+def delete_topic_label(entry_id: int):
+    with db.connect() as con:
+        con.execute("DELETE FROM topic_labels WHERE entry_id = ?", (entry_id,))
+    return Response(status_code=204)
+
+
+@app.get("/api/topic-labels/evaluation")
+def topic_labels_evaluation():
+    """The topic model's entry topics (before your corrections) against your labels. `missing`
+    lists labelled entries without an up-to-date topics analysis; the page asks for those."""
+    with db.connect() as con:
+        rows = {r["id"]: r for r in _labelable(con)}
+        labels = _labels(con)
+        try:
+            models = analysis.current_models()
+        except analysis.Unavailable as e:
+            return {"available": False, "reason": str(e)}
+        if not models.get("topics"):
+            return {"available": False, "reason": "No topic model has been trained yet."}
+        preds, gold, missing, ids = [], [], [], []
+        for eid, lab in labels.items():
+            r = rows.get(eid)
+            if r is None or lab["text_hash"] != analysis.text_hash(r["body"]):
+                continue
+            hit = analysis.cached(con, eid, r["body"], models, ("topics",))
+            if hit is None or hit.get("topics") is None:
+                missing.append(eid)
+                continue
+            preds.append({t["topic"] for t in hit["topics"]})
+            gold.append(set(lab["topics"]))
+            ids.append(eid)
+    result = topic_eval.evaluate(preds, gold)
+    wrong = [{"id": i, "title": rows[i]["title"], "model": sorted(p), "yours": sorted(g)}
+             for i, p, g in zip(ids, preds, gold) if p != g]
+    return {"available": True, "model": models["topics"], "metrics": result, "missing": missing,
+            "disagreements": wrong,
+            "reference": _topics_dev_score()}
+
+
+def _topics_dev_score() -> dict | None:
+    """The topic model's own dev score on Lemotif pseudo-entries, from its model.json."""
+    meta = (analysis.about() or {}).get("topics")
+    if not meta:
+        return None
+    try:
+        from writeitout_ml import inference
+        raw = json.loads((inference.model_dir("topics") / "model.json").read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    score = raw.get("dev_entry_macro_f1")
+    return {"macro_f1": score, "on": "Lemotif dev pseudo-entries"} if score is not None else None

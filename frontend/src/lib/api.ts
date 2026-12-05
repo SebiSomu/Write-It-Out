@@ -177,6 +177,44 @@ export interface FeelingHints {
     missing_dev_scores: boolean;
 }
 
+export interface TopicLabelState {
+    total: number;
+    labelled: number;
+    stale: number[];
+    queue: number[];
+    topics: string[];
+}
+
+export interface TopicScore {
+    precision: number;
+    recall: number;
+    f1: number;
+    support: number;
+    predicted: number;
+}
+
+export type TopicEvaluation =
+    | {
+            available: true;
+            model: string;
+            missing: number[];
+            metrics: {
+                n: number;
+                macro_f1: number | null;
+                macro_over: number;
+                micro_f1: number;
+                exact_match: number;
+                macro_f1_ci: [number, number] | null;
+                micro_f1_ci: [number, number] | null;
+                too_few: string[];
+                min_support: number;
+                per_topic: Record<string, TopicScore>;
+            } | null;
+            disagreements: { id: number; title: string; model: string[]; yours: string[] }[];
+            reference: { macro_f1: number; on: string } | null;
+        }
+    | { available: false; reason: string };
+
 export type AnalysisPart = 'mood' | 'emotions' | 'topics' | 'patterns' | 'needs';
 /** Everything but needs, which is by far the slowest (24 NLI passes per sentence). */
 export const FAST_PARTS: AnalysisPart[] = ['mood', 'emotions', 'topics', 'patterns'];
@@ -410,6 +448,10 @@ export const api = {
     remove: (id: number) => request<void>(`/entries/${id}`, { method: 'DELETE' }),
     removeAll: () => request<void>('/entries?confirm=delete', { method: 'DELETE' }),
     exportAll: () => request<unknown>('/export'),
+    topicLabels: () => request<TopicLabelState>('/topic-labels'),
+    setTopicLabel: (id: number, topics: string[]) =>
+        request<void>(`/topic-labels/${id}`, { method: 'PUT', body: JSON.stringify({ topics }) }),
+    topicEvaluation: () => request<TopicEvaluation>('/topic-labels/evaluation'),
     feelings: () => request<Vocabulary>('/feelings'),
     vocabularyStats: (tzOffset: number) => request<VocabularyStats>(`/feelings/vocabulary?tz_offset=${tzOffset}`),
     markers: (id: number) => request<Markers>(`/entries/${id}/markers`),
