@@ -559,3 +559,36 @@ def test_needs_load_uses_the_saved_dtype(tmp_path):
     (out / "model.json").write_text(json.dumps({}), encoding="utf-8")
     assert next(needs.NliNeeds.load(out).model.parameters()).dtype == torch.float16
     assert len(nli.sentence_scores(["i had to stay late."])) == 1
+
+
+def test_negation_aug_file_is_clean():
+    import csv, re
+    from writeitout_ml.train_negation import AUG_PATH, RULES, load_aug
+    rows = list(csv.DictReader(open(AUG_PATH, encoding="utf-8")))
+    assert {r["rule"] for r in rows} == set(RULES)
+    assert len({r["text"].lower() for r in rows}) == len(rows)
+    assert len({r["id"] for r in rows}) == len(rows)
+    test = set()
+    with open(AUG_PATH.parents[1] / "eval_set" / "negation_pairs.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            test |= {r["affirmed"].strip().lower(), r["negated"].strip().lower()}
+    assert not test & {r["text"].strip().lower() for r in rows}, "augmentation must not copy a test sentence"
+    neg = re.compile(r"\b(not|no|never|nothing|nobody|stopped|won't|can't|couldn't)\b|n't", re.I)
+    assert all(neg.search(r["text"]) for r in rows)
+    train, dev = load_aug()
+    assert len(train) + len(dev) == len(rows)
+    assert {r["rule"] for r in dev} == set(RULES)
+    assert not {r["id"] for r in train} & {r["id"] for r in dev}
+
+
+def test_gated_mood_uses_negation_model_only_for_negated_valence(monkeypatch, tmp_path):
+    from writeitout_ml import inference, model as model_mod
+    gated_dir, base_dir = tmp_path / "mood-neg", tmp_path / "mood-base"
+    loaded = {str(gated_dir): ("neg", None, {"gate": "negation", "base": "mood-base"}),
+              str(base_dir): ("base", None, {})}
+    monkeypatch.setattr(inference, "_load", lambda p: loaded[p])
+    monkeypatch.setattr(model_mod, "predict",
+                        lambda m, tok, ts: [((9.0, 8.0) if m == "neg" else (3.0, 2.0)) for _ in ts])
+    out = inference.mood_predict(gated_dir, ["I'm calm.", "I'm not stressed anymore."])
+    assert out == [(3.0, 2.0), (9.0, 2.0)]
+    assert inference.mood_predict(base_dir, ["I'm not ok."]) == [(3.0, 2.0)]

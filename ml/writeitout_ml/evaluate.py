@@ -61,10 +61,13 @@ def run(model: str, on: str) -> dict:
         preds = MeanBaseline(load_emobank("train")).predict(texts)
         model_info = {"model": "mean baseline (EmoBank writer train mean)"}
     else:
-        from .model import MoodRegressor, predict
-        net, tok, meta = MoodRegressor.load(model)
-        preds = predict(net, tok, texts)
-        model_info = {"model": str(model), "encoder": meta["encoder"]}
+        import json
+        from pathlib import Path
+        from .inference import mood_predict
+        meta = json.loads((Path(model) / "model.json").read_text(encoding="utf-8"))
+        preds = mood_predict(Path(model), texts)  # honours a gated checkpoint, as the app does
+        model_info = {"model": str(model), "encoder": meta["encoder"],
+                      **({"gate": meta["gate"], "base": meta["base"]} if meta.get("gate") else {})}
     return {**model_info, "test_set": on, "test_set_description": description,
             "evaluated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), **metrics(preds, gold)}
 

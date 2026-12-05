@@ -127,10 +127,8 @@ def run(pairs: list[dict], only: set[str] | None = None) -> dict:
     out: dict = {"pairs_file": str(PAIRS_FILE), "n_pairs": len(pairs), "models": {}}
     want = lambda k: only is None or k in only
     if want("mood") and (d := inference.model_dir("mood")):
-        from .model import predict
-        model, tok, _ = inference._load(str(d))
         out["models"]["mood"] = d.name
-        out["mood"] = score_mood(pairs, lambda ts: [v for v, _ in predict(model, tok, ts)])
+        out["mood"] = score_mood(pairs, lambda ts: [v for v, _ in inference.mood_predict(d, ts)])
     if want("emotions") and (d := inference.model_dir("emotions")):
         from .model import predict_proba
         model, tok, _ = inference._load(str(d))

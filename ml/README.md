@@ -151,6 +151,54 @@ Results (2026-12-04):
 - A pass here means no failure was found on easy, explicit pairs. It doesn't show the models handle
   negation in real entries.
 
+### Fixing negated mood (2026-12-05)
+
+**First attempt, rejected.**
+
+`train_negation.py` fine-tunes `mood-2026-12-03` on `datasets/mood/negation_aug.csv` (220 sentences
+written by Claude, an LLM; valence targets set by rule, not rated: ended unpleasant feeling 3.5,
+denied unpleasant 3.2, denied pleasant 2.6, negation that stays unpleasant 2.2; arousal not trained
+on them) mixed with EmoBank train rows. The keep rule was fixed before training: an epoch counts only
+if EmoBank dev mean r stays within 0.01 of the base (0.549). No run met it, so no model was saved and
+the app still uses `mood-2026-12-03`.
+
+| Run | EmoBank dev valence r / arousal r / mean | Held-out rule sentences, valence MAE |
+|---|---|---|
+| base `mood-2026-12-03` | 0.678 / 0.421 / 0.549 | 0.368 |
+| lr 1e-5, 3,000 EmoBank rows, epoch 1 (of 3) | – / – / 0.538 | 0.118 |
+| lr 1e-5, all 8,062 EmoBank rows, epoch 1 | 0.665 / 0.401 / 0.533 | 0.107 |
+| lr 5e-6, 3,000 EmoBank rows, epoch 1 (of 2) | 0.664 / 0.414 / 0.539 | 0.138 |
+| same, epoch 2 | 0.663 / 0.411 / 0.537 | 0.136 |
+
+The negation shift is easy to learn, but every run cost about 0.014 valence r on EmoBank dev, at the
+lower learning rate too, so the rule-set targets pull against EmoBank's human ratings rather than the
+loss being plain drift. The held-out rows share their writer and rules with the training rows, so
+their gain is optimistic. The EmoBank test split was not used.
+
+**Second attempt, gated: kept (`mood-2026-12-05-neg`).** The fine-tuned model is used only where it
+was trained to help: `mood-2026-12-03` still scores every sentence, and a sentence with a negation cue
+(`negcue.py`, a word list: not, no, never, nothing, nobody, none, neither, nor, without, hardly,
+cannot, n't) takes its valence from the new model; arousal is always the base's. 174 of 999 EmoBank
+dev sentences have a cue. Rule fixed before this run: gated EmoBank dev valence r at most 0.01 below
+the base (floor 0.668); then EmoBank test valence r ≥ 0.694 and MAE ≤ 0.188. Run: lr 1e-5, 3,000
+EmoBank rows, 2 epochs. Epoch 1 passed (gated dev valence r 0.669, ungated 0.668), epoch 2 didn't
+(0.667), so epoch 1 is kept. This is a design change made after the first attempt failed; it passed
+its own rule by 0.001 on dev.
+
+| Model | EmoBank test valence r / MAE | Arousal r | Eval set valence r |
+|---|---|---|---|
+| `mood-2026-12-03` | 0.704 / 0.178 | 0.399 | 0.867 |
+| `mood-2026-12-05-neg` (gated) | 0.698 / 0.179 | 0.399 | 0.869 |
+
+Negation pairs (also written by Claude, so this is flattered): 64/64 right way, mean shift +1.23
+(was +1.08). Negated unpleasant sentences now read pleasant 24, about neutral 6, unpleasant 1 (mean
+3.27; before: 2, 23, 6, mean 2.92). Negated pleasant still read unpleasant 31 of 33 (mean 2.52).
+Examples: "I don't feel stressed anymore." 3.01 → 3.69; "I'm not angry." 2.75 → 3.24; "I can't stop
+worrying." 1.97, "I didn't sleep at all." 2.42 stay unpleasant.
+
+The checkpoint needs `mood-2026-12-03` next to it (model.json `base`). The app picks the newest
+`mood-*` folder, so this one is used; to go back, rename `mood-2026-12-05-neg`.
+
 ## Using the models in the app
 
 The backend imports this package if it is installed in the backend's environment:

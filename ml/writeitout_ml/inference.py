@@ -80,6 +80,23 @@ def _load(path: str):
     return EncoderModel.load(Path(path))
 
 
+def mood_predict(mood_dir: Path, texts: list[str]) -> list[tuple[float, float]]:
+    """Valence and arousal per text. A gated checkpoint ("gate": "negation", see train_negation.py)
+    keeps its base model for everything except the valence of sentences with a negation cue."""
+    from .model import predict
+    model, tok, meta = _load(str(mood_dir))
+    if meta.get("gate") != "negation":
+        return predict(model, tok, texts)
+    from .negcue import has_negation
+    base, base_tok, _ = _load(str(Path(mood_dir).parent / meta["base"]))
+    out = predict(base, base_tok, texts)
+    idx = [i for i, t in enumerate(texts) if has_negation(t)]
+    if idx:
+        for i, (v, _a) in zip(idx, predict(model, tok, [texts[i] for i in idx])):
+            out[i] = (v, out[i][1])
+    return out
+
+
 def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None = None,
             topics_dir: Path | None = None, patterns_dir: Path | None = None,
             needs_dir: Path | None = None, only: tuple[str, ...] | None = None) -> dict:
@@ -106,9 +123,7 @@ def analyze(text: str, mood_dir: Path | None = None, emotions_dir: Path | None =
     texts = [s.text for s in spans]
 
     if dirs["mood"]:
-        from .model import predict
-        model, tok, _ = _load(str(dirs["mood"]))
-        for row, (v, a) in zip(rows, predict(model, tok, texts)):
+        for row, (v, a) in zip(rows, mood_predict(dirs["mood"], texts)):
             row["valence"], row["arousal"] = round(v, 3), round(a, 3)
         result["entry"] = {k: round(sum(r[k] for r in rows) / len(rows), 3) for k in ("valence", "arousal")}
         if len(rows) > 1:

@@ -1,0 +1,221 @@
+id,rule,text
+r01,resolved,I don't feel stressed about work anymore.
+r02,resolved,The knot in my stomach isn't there anymore.
+r03,resolved,I'm not scared of my boss anymore.
+r04,resolved,I no longer dread Monday mornings.
+r05,resolved,I don't feel stuck in this job anymore.
+r06,resolved,I'm not angry at my mom anymore.
+r07,resolved,I no longer feel overwhelmed by my to-do list.
+r08,resolved,The deadline isn't stressing me out anymore.
+r09,resolved,"For once, I'm not exhausted after work."
+r10,resolved,I haven't felt lonely since I joined the club.
+r11,resolved,I don't cry about the breakup anymore.
+r12,resolved,I'm no longer nervous about speaking in class.
+r13,resolved,I'm not hurt by what he said anymore.
+r14,resolved,I don't feel like an outsider at school anymore.
+r15,resolved,That mistake doesn't bother me anymore.
+r16,resolved,I stopped feeling jealous of my cousin.
+r17,resolved,I'm not panicking about the new city anymore.
+r18,resolved,My thoughts aren't racing at night anymore.
+r19,resolved,I no longer feel ashamed of asking for help.
+r20,resolved,Resting doesn't make me feel guilty anymore.
+r21,resolved,The fight with Ana doesn't weigh on me anymore.
+r22,resolved,I'm not frustrated with the project anymore.
+r23,resolved,I no longer feel trapped in my routine.
+r24,resolved,I don't feel useless at practice anymore.
+r25,resolved,I'm not afraid to check my grades anymore.
+r26,resolved,The noise upstairs doesn't annoy me anymore.
+r27,resolved,I'm not bitter about the rejection anymore.
+r28,resolved,I no longer feel invisible at meetings.
+r29,resolved,I don't wake up anxious anymore.
+r30,resolved,I'm not sad about leaving home anymore.
+r31,resolved,The bad review doesn't sting anymore.
+r32,resolved,I no longer feel pressure to be perfect.
+r33,resolved,I don't feel burnt out anymore.
+r34,resolved,I'm not mad about the cancelled plans anymore.
+r35,resolved,I don't feel so alone with this anymore.
+r36,resolved,The exam results aren't keeping me up anymore.
+r37,resolved,I'm no longer upset about the trip falling through.
+r38,resolved,I don't feel tense around my dad anymore.
+r39,resolved,I stopped worrying about what they think of me.
+r40,resolved,I'm not drained after social events anymore.
+r41,resolved,I no longer stress about rent every month.
+r42,resolved,I don't feel behind in my classes anymore.
+r43,resolved,I'm no longer confused about what to study.
+r44,resolved,The silence between us doesn't hurt anymore.
+r45,resolved,I'm not irritated by small things anymore.
+r46,resolved,I don't feel hopeless about finding a job anymore.
+r47,resolved,I'm no longer resentful about how it ended.
+r48,resolved,My hands don't shake before presentations anymore.
+r49,resolved,I don't feel left behind by my friends anymore.
+r50,resolved,I'm not dreading the family dinner anymore.
+r51,resolved,Being alone in the flat doesn't scare me anymore.
+r52,resolved,I no longer feel lost in the city.
+r53,resolved,I don't feel self-conscious about my accent anymore.
+r54,resolved,The old messages don't upset me anymore.
+r55,resolved,I'm not on edge all the time anymore.
+r56,resolved,I no longer feel stupid in math class.
+r57,resolved,I don't feel heavy in the mornings anymore.
+r58,resolved,"The tension in the house is gone, and I'm not anxious anymore."
+r59,resolved,I'm not miserable at my job anymore.
+r60,resolved,I haven't felt panicked about deadlines in weeks.
+d01,denied_unpleasant,I'm not tired today.
+d02,denied_unpleasant,I wasn't stressed during the exam.
+d03,denied_unpleasant,I don't feel anxious about the results.
+d04,denied_unpleasant,The commute wasn't annoying this morning.
+d05,denied_unpleasant,I'm not angry with my teammates.
+d06,denied_unpleasant,I didn't feel nervous at the interview.
+d07,denied_unpleasant,I wasn't bored at the workshop.
+d08,denied_unpleasant,I'm not jealous of her new job.
+d09,denied_unpleasant,The class wasn't confusing today.
+d10,denied_unpleasant,I don't feel lonely in the new flat.
+d11,denied_unpleasant,I wasn't hurt by his joke.
+d12,denied_unpleasant,I'm not frustrated with my progress.
+d13,denied_unpleasant,I didn't feel awkward at the party.
+d14,denied_unpleasant,Today wasn't exhausting.
+d15,denied_unpleasant,I'm not overwhelmed by the new course.
+d16,denied_unpleasant,I didn't feel rushed this morning.
+d17,denied_unpleasant,I'm not bothered by the rain.
+d18,denied_unpleasant,I wasn't afraid during the flight.
+d19,denied_unpleasant,The call with the bank didn't stress me out.
+d20,denied_unpleasant,I'm not feeling sad today.
+d21,denied_unpleasant,I'm not irritated with my sister.
+d22,denied_unpleasant,I didn't get upset at the referee.
+d23,denied_unpleasant,I don't feel guilty about skipping the party.
+d24,denied_unpleasant,My shift wasn't tiring.
+d25,denied_unpleasant,I'm not ashamed of my grades.
+d26,denied_unpleasant,I wasn't uncomfortable at the dinner.
+d27,denied_unpleasant,I don't feel tense right now.
+d28,denied_unpleasant,The traffic didn't make me angry.
+d29,denied_unpleasant,I'm not resentful about the extra work.
+d30,denied_unpleasant,I didn't feel embarrassed speaking up.
+d31,denied_unpleasant,I don't feel pressured by my parents.
+d32,denied_unpleasant,I wasn't scared walking home.
+d33,denied_unpleasant,I'm not disappointed with the trip.
+d34,denied_unpleasant,The lecture didn't frustrate me.
+d35,denied_unpleasant,I don't feel restless after dinner.
+d36,denied_unpleasant,I'm not self-conscious about my drawings.
+d37,denied_unpleasant,Nothing about the day felt hard.
+d38,denied_unpleasant,There were no fights at home today.
+d39,denied_unpleasant,Nobody was rude to me on the train.
+d40,denied_unpleasant,I had no trouble falling asleep.
+d41,denied_unpleasant,The test didn't feel difficult.
+d42,denied_unpleasant,I don't feel stuck on the essay.
+d43,denied_unpleasant,I wasn't grumpy this morning.
+d44,denied_unpleasant,I'm not upset about the score.
+d45,denied_unpleasant,I didn't feel out of place at the meetup.
+d46,denied_unpleasant,I don't feel weighed down by work.
+d47,denied_unpleasant,I wasn't anxious on the bus.
+d48,denied_unpleasant,My presentation doesn't worry me.
+d49,denied_unpleasant,The feedback didn't hurt my feelings.
+d50,denied_unpleasant,I don't feel drained after the gym.
+d51,denied_unpleasant,I wasn't irritable with the kids.
+d52,denied_unpleasant,I didn't feel ignored at lunch.
+d53,denied_unpleasant,I'm not mad about the delay.
+d54,denied_unpleasant,I didn't panic during the fire drill.
+d55,denied_unpleasant,I'm not sick of my routine.
+d56,denied_unpleasant,I wasn't lonely on the weekend.
+d57,denied_unpleasant,The noise didn't bother me while I studied.
+d58,denied_unpleasant,The dentist appointment doesn't frighten me.
+d59,denied_unpleasant,I didn't feel stupid asking the question.
+d60,denied_unpleasant,I didn't feel tense at the family lunch.
+p01,denied_pleasant,I'm not happy with my essay.
+p02,denied_pleasant,I didn't have a good day.
+p03,denied_pleasant,I don't feel rested at all.
+p04,denied_pleasant,The party wasn't fun.
+p05,denied_pleasant,I'm not proud of how I acted.
+p06,denied_pleasant,I don't feel confident about the exam.
+p07,denied_pleasant,I wasn't satisfied with the meal.
+p08,denied_pleasant,Nobody at work seemed to appreciate me.
+p09,denied_pleasant,The weekend plans don't excite me.
+p10,denied_pleasant,I don't feel motivated today.
+p11,denied_pleasant,The holiday didn't help me unwind.
+p12,denied_pleasant,I don't feel close to my roommates.
+p13,denied_pleasant,I didn't sleep well.
+p14,denied_pleasant,I'm not hopeful about the job search.
+p15,denied_pleasant,My friends didn't seem glad to see me.
+p16,denied_pleasant,I wasn't comfortable at the meeting.
+p17,denied_pleasant,I didn't feel supported by my team.
+p18,denied_pleasant,I'm not enjoying my classes this term.
+p19,denied_pleasant,I don't feel settled in the new flat.
+p20,denied_pleasant,The game wasn't enjoyable.
+p21,denied_pleasant,I didn't feel welcome in the group chat.
+p22,denied_pleasant,I'm not content with my routine.
+p23,denied_pleasant,I don't feel at peace these days.
+p24,denied_pleasant,The weather didn't cheer me up.
+p25,denied_pleasant,I wasn't pleased with my result.
+p26,denied_pleasant,I didn't feel heard by my manager.
+p27,denied_pleasant,I'm not looking forward to tomorrow.
+p28,denied_pleasant,I'm not feeling energetic lately.
+p29,denied_pleasant,Nothing about the trip was fun.
+p30,denied_pleasant,The new job isn't going well.
+p31,denied_pleasant,I didn't feel proud after the match.
+p32,denied_pleasant,I'm not at ease with my flatmates.
+p33,denied_pleasant,My presentation didn't go smoothly.
+p34,denied_pleasant,I don't feel valued in this team.
+p35,denied_pleasant,I didn't laugh once today.
+p36,denied_pleasant,I'm not interested in the new course.
+p37,denied_pleasant,The movie didn't lift my mood.
+p38,denied_pleasant,I wasn't calm during the call.
+p39,denied_pleasant,I don't feel good about the decision.
+p40,denied_pleasant,I didn't feel respected in that meeting.
+p41,denied_pleasant,The new schedule doesn't suit me at all.
+p42,denied_pleasant,Nobody said thank you.
+p43,denied_pleasant,I didn't get any rest this weekend.
+p44,denied_pleasant,I'm not feeling cheerful.
+p45,denied_pleasant,Practice didn't go the way I hoped.
+p46,denied_pleasant,I don't feel understood by my parents.
+p47,denied_pleasant,I wasn't happy at the reunion.
+p48,denied_pleasant,The talk with him didn't comfort me.
+p49,denied_pleasant,I'm not glad I went.
+p50,denied_pleasant,I didn't feel refreshed after the break.
+s01,still_unpleasant,I can't stop worrying about the results.
+s02,still_unpleasant,Nothing I try helps with the stress.
+s03,still_unpleasant,Nobody came to my birthday dinner.
+s04,still_unpleasant,I haven't slept properly in days.
+s05,still_unpleasant,I can't shake this sadness.
+s06,still_unpleasant,No one answered when I called for help.
+s07,still_unpleasant,I couldn't stop crying on the bus.
+s08,still_unpleasant,Nothing is going right this month.
+s09,still_unpleasant,I can't get the argument out of my head.
+s10,still_unpleasant,I didn't get the job.
+s11,still_unpleasant,I don't know how to fix this mess.
+s12,still_unpleasant,I can't stop feeling anxious.
+s13,still_unpleasant,My friends never invite me anymore.
+s14,still_unpleasant,I don't have anyone to talk to.
+s15,still_unpleasant,Nothing makes me happy lately.
+s16,still_unpleasant,I can't focus because I'm so stressed.
+s17,still_unpleasant,I couldn't breathe from the panic.
+s18,still_unpleasant,He didn't even say sorry.
+s19,still_unpleasant,I didn't pass the driving test.
+s20,still_unpleasant,I can't afford the rent this month.
+s21,still_unpleasant,"I don't feel like myself these days, and it scares me."
+s22,still_unpleasant,Nobody believed me.
+s23,still_unpleasant,I can't stand being in that house.
+s24,still_unpleasant,I never get a break from the pressure.
+s25,still_unpleasant,I can't keep up with all the assignments.
+s26,still_unpleasant,She doesn't talk to me anymore.
+s27,still_unpleasant,I wasn't invited to the trip.
+s28,still_unpleasant,I couldn't sleep because of the fight.
+s29,still_unpleasant,"Nothing went the way I planned, and I'm furious."
+s30,still_unpleasant,I don't enjoy anything I used to love.
+s31,still_unpleasant,I can't calm down after the call.
+s32,still_unpleasant,The pain didn't go away.
+s33,still_unpleasant,I didn't make the team.
+s34,still_unpleasant,Nobody noticed how upset I was.
+s35,still_unpleasant,I can't forgive myself for that mistake.
+s36,still_unpleasant,I don't get why everyone is ignoring me.
+s37,still_unpleasant,"I haven't heard back, and the waiting is awful."
+s38,still_unpleasant,I'm not sleeping and I'm worn out.
+s39,still_unpleasant,I couldn't finish the exam in time.
+s40,still_unpleasant,My parents won't stop fighting.
+s41,still_unpleasant,I don't see the point of studying anymore.
+s42,still_unpleasant,There's no one I can trust at work.
+s43,still_unpleasant,I can't get rid of this guilt.
+s44,still_unpleasant,I didn't do anything right today.
+s45,still_unpleasant,Nobody stood up for me.
+s46,still_unpleasant,I can't relax no matter what I do.
+s47,still_unpleasant,I lost the match and couldn't hide how upset I was.
+s48,still_unpleasant,I don't have the energy for anything.
+s49,still_unpleasant,The doctor's news wasn't good.
+s50,still_unpleasant,I never feel good enough.
